@@ -17,12 +17,12 @@ import { RoomService } from './modules/rooms/room.service';
 import { RoomStore, TimerQueue } from './modules/rooms/store';
 import { Presence } from './modules/social/presence';
 import { notify } from './modules/social/social.routes';
-import { Signup } from './signup.model';
+import { Waitlist } from './models/waitlist';
 
 async function main() {
   await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 5000, maxPoolSize: 20 });
   await Promise.all(mongoose.modelNames().map((name) => mongoose.model(name).init()));
-  await Signup.init();
+  await Waitlist.init();
 
   const redis = createRedis('main');
   const pub = createRedis('pub');

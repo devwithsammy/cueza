@@ -42,6 +42,8 @@ export const config = {
     from: process.env.MAIL_FROM ?? 'Tamatsuki <no-reply@tamatsuki.local>',
   },
   uploadsDir: process.env.UPLOADS_DIR ?? 'uploads',
+  /** Serve Swagger UI at /api/docs. On by default outside production. */
+  docsEnabled: process.env.API_DOCS ? process.env.API_DOCS === '1' : !isProd,
   logLevel: process.env.LOG_LEVEL ?? (isProd ? 'info' : 'debug'),
   game: {
     shotClockSeconds: Number(process.env.SHOT_CLOCK_SECONDS ?? 45),

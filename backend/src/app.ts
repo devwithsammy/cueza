@@ -5,12 +5,15 @@ import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import { pinoHttp } from 'pino-http';
+import swaggerUi from 'swagger-ui-express';
 import { z } from 'zod';
 import { AI_DIFFICULTIES, COMPUTER_DIFFICULTIES } from '@tamatsuki/engine';
 import { config } from './config';
+import { openApiSpec } from './docs/openapi';
 import { authMiddleware } from './lib/auth';
 import { HttpError } from './lib/errors';
 import { logger } from './lib/logger';
+import { mongooseErrorHandler } from './lib/mongoose-errors';
 import { makeLimiter } from './lib/rate-limit';
 import type { Redis } from './lib/redis';
 import { adminRoutes } from './modules/admin/admin.routes';
@@ -23,7 +26,7 @@ import type { RoomService } from './modules/rooms/room.service';
 import type { Presence } from './modules/social/presence';
 import { socialRoutes, type Push } from './modules/social/social.routes';
 import { usersRoutes } from './modules/users/users.routes';
-import { Signup } from './signup.model';
+import { Waitlist } from './models/waitlist';
 
 export interface AppDeps {
   redis: Redis;
@@ -33,7 +36,7 @@ export interface AppDeps {
   push: Push;
 }
 
-const signupBody = z.object({
+const waitlistBody = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
   // Honeypot: hidden in the form, so only bots fill it in
   website: z.string().optional(),
@@ -59,6 +62,14 @@ export function createApp(deps: AppDeps) {
     express.static(path.resolve(config.uploadsDir), { maxAge: '7d', index: false, dotfiles: 'deny' }),
   );
 
+  // API documentation (Swagger UI). Off in production unless API_DOCS=1.
+  if (config.docsEnabled) {
+    app.get('/api/docs.json', (_req, res) => {
+      res.json(openApiSpec);
+    });
+    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec, { customSiteTitle: 'Tamatsuki API docs' }));
+  }
+
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
@@ -83,7 +94,7 @@ export function createApp(deps: AppDeps) {
   // Kept from the waiting-list stage
   const waitlistLimiter = makeLimiter(deps.redis, 'waitlist', 15 * 60 * 1000, 10);
   app.post('/api/waitlist', waitlistLimiter, async (req, res) => {
-    const parsed = signupBody.safeParse(req.body);
+    const parsed = waitlistBody.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ message: 'Please enter a valid email address.' });
       return;
@@ -91,7 +102,7 @@ export function createApp(deps: AppDeps) {
     const { email, website } = parsed.data;
     if (!website) {
       try {
-        await Signup.updateOne({ email }, { $setOnInsert: { email } }, { upsert: true });
+        await Waitlist.updateOne({ email }, { $setOnInsert: { email } }, { upsert: true });
       } catch (error) {
         if ((error as { code?: number }).code !== 11000) throw error;
       }
@@ -126,6 +137,7 @@ export function createApp(deps: AppDeps) {
     if (status === 500) req.log?.error({ err: error }, 'Unhandled error');
     res.status(status).json({ message: status === 500 ? 'Something went wrong.' : 'Invalid request.' });
   };
+  app.use(mongooseErrorHandler);
   app.use(errorHandler);
 
   return app;

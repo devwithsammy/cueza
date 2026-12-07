@@ -1,0 +1,15 @@
+{
+  "name": "tamatsuki",
+  "version": "0.2.0",
+  "private": true,
+  "workspaces": ["engine", "backend", "frontend"],
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "build:engine": "npm run build -w engine",
+    "build": "npm run build -w engine && npm run build -w backend && npm run build -w frontend",
+    "dev:backend": "npm run build -w engine && npm run dev -w backend",
+    "dev:frontend": "npm run build -w engine && npm run dev -w frontend",
+    "typecheck": "npm run typecheck -w engine && npm run typecheck -w backend && npm run typecheck -w frontend",
+    "test": "npm run build -w engine && npm test -w engine && npm test -w backend"
+  }
+}

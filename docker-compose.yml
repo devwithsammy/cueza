@@ -1,0 +1,59 @@
+# Local development stack: MongoDB (single-node replica set, so transactions work),
+# Redis, the API and the web app.
+#
+#   docker compose up --build            # everything
+#   docker compose up -d mongo redis     # just the databases, run the apps with npm
+services:
+  mongo:
+    image: mongo:7
+    command: ['--replSet', 'rs0', '--bind_ip_all']
+    ports: ['27017:27017']
+    volumes: ['mongo-data:/data/db']
+    healthcheck:
+      # Initiates the replica set on first start, then reports healthy once it has a primary.
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] }).ok }"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    ports: ['6379:6379']
+    volumes: ['redis-data:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      retries: 20
+
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      PORT: 4002
+      MONGODB_URI: mongodb://mongo:27017/tamatsuki?directConnection=true
+      MONGO_TRANSACTIONS: '1'
+      REDIS_URL: redis://redis:6379
+      CORS_ORIGIN: http://localhost:3002
+      APP_URL: http://localhost:3002
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-compose-secret-change-me-0123456789}
+      COOKIE_SECURE: '0'
+      LOG_LEVEL: info
+    ports: ['4002:4002']
+    volumes: ['uploads:/app/backend/uploads']
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args: { NEXT_PUBLIC_API_URL: 'http://localhost:4002' }
+    depends_on: [api]
+    ports: ['3002:3002']
+
+volumes:
+  mongo-data:
+  redis-data:
+  uploads:

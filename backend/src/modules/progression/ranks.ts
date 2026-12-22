@@ -14,7 +14,10 @@ export const DEFAULT_RANKS: RankTier[] = [
   { name: 'Grandmaster', minRating: 1900 },
 ];
 
-export function rankFor(rating: number, tiers: RankTier[] = DEFAULT_RANKS): string {
+export function rankFor(
+  rating: number,
+  tiers: RankTier[] = DEFAULT_RANKS,
+): string {
   const sorted = [...tiers].sort((a, b) => a.minRating - b.minRating);
   let name = sorted[0]?.name ?? 'Rookie';
   for (const t of sorted) if (rating >= t.minRating) name = t.name;

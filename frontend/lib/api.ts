@@ -32,7 +32,10 @@ interface Options extends Omit<RequestInit, 'body'> {
  * if it has expired, refreshes it once (rotating the httpOnly refresh cookie)
  * and retries.
  */
-export async function api<T = unknown>(path: string, options: Options = {}): Promise<T> {
+export async function api<T = unknown>(
+  path: string,
+  options: Options = {},
+): Promise<T> {
   const { body, noRetry, headers, ...rest } = options;
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const doFetch = (token: string | null) =>
@@ -40,12 +43,19 @@ export async function api<T = unknown>(path: string, options: Options = {}): Pro
       ...rest,
       credentials: 'include',
       headers: {
-        ...(isForm || body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(isForm || body === undefined
+          ? {}
+          : { 'Content-Type': 'application/json' }),
         'X-Requested-With': 'tamatsuki',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },
-      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
+      body:
+        body === undefined
+          ? undefined
+          : isForm
+            ? (body as FormData)
+            : JSON.stringify(body),
     });
 
   let response: Response;
@@ -56,11 +66,19 @@ export async function api<T = unknown>(path: string, options: Options = {}): Pro
       if (fresh) response = await doFetch(fresh);
     }
   } catch {
-    throw new ApiError(0, 'Could not reach the server. Check your connection and try again.');
+    throw new ApiError(
+      0,
+      'Could not reach the server. Check your connection and try again.',
+    );
   }
 
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new ApiError(response.status, data.message ?? 'Something went wrong.', data.code);
+  if (!response.ok)
+    throw new ApiError(
+      response.status,
+      data.message ?? 'Something went wrong.',
+      data.code,
+    );
   return data as T;
 }
 

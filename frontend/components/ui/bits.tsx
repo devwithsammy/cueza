@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
 import { assetUrl } from '@/lib/config';
+import type { ReactNode } from 'react';
 
 const RANK_STYLES: Record<string, string> = {
   Rookie: 'text-ink-300 border-ink-600',
@@ -12,22 +12,51 @@ const RANK_STYLES: Record<string, string> = {
   Grandmaster: 'text-ink-950 bg-brass-400 border-brass-400',
 };
 
-export function RankBadge({ rank, className = '' }: { rank: string; className?: string }) {
+export function RankBadge({
+  rank,
+  className = '',
+}: {
+  rank: string;
+  className?: string;
+}) {
   return (
-    <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${RANK_STYLES[rank] ?? 'text-ink-300 border-ink-600'} ${className}`}>
+    <span
+      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${RANK_STYLES[rank] ?? 'text-ink-300 border-ink-600'} ${className}`}
+    >
       {rank}
     </span>
   );
 }
 
-export function Avatar({ src, name, size = 40, online }: { src?: string | null; name: string; size?: number; online?: boolean }) {
+export function Avatar({
+  src,
+  name,
+  size = 40,
+  online,
+}: {
+  src?: string | null;
+  name: string;
+  size?: number;
+  online?: boolean;
+}) {
   const url = assetUrl(src);
-  const initials = name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
+  const initials =
+    name
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .slice(0, 2)
+      .toUpperCase() || '?';
   return (
-    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
+    <span
+      className="relative inline-flex shrink-0"
+      style={{ width: size, height: size }}
+    >
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" className="size-full rounded-full object-cover ring-1 ring-ink-700" />
+        <img
+          src={url}
+          alt=""
+          className="size-full rounded-full object-cover ring-1 ring-ink-700"
+        />
       ) : (
         <span
           className="flex size-full items-center justify-center rounded-full bg-gradient-to-br from-felt-700 to-felt-950 font-semibold text-brass-200 ring-1 ring-ink-700"
@@ -47,8 +76,21 @@ export function Avatar({ src, name, size = 40, online }: { src?: string | null; 
   );
 }
 
-export function XpBar({ xp, floor, next, level }: { xp: number; floor: number; next: number; level: number }) {
-  const pct = Math.max(0, Math.min(100, ((xp - floor) / Math.max(1, next - floor)) * 100));
+export function XpBar({
+  xp,
+  floor,
+  next,
+  level,
+}: {
+  xp: number;
+  floor: number;
+  next: number;
+  level: number;
+}) {
+  const pct = Math.max(
+    0,
+    Math.min(100, ((xp - floor) / Math.max(1, next - floor)) * 100),
+  );
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between text-xs">
@@ -58,7 +100,10 @@ export function XpBar({ xp, floor, next, level }: { xp: number; floor: number; n
         </span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-ink-800">
-        <div className="h-full rounded-full bg-gradient-to-r from-brass-700 to-brass-400 transition-[width] duration-700" style={{ width: `${pct}%` }} />
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-brass-700 to-brass-400 transition-[width] duration-700"
+          style={{ width: `${pct}%` }}
+        />
       </div>
     </div>
   );
@@ -67,17 +112,30 @@ export function XpBar({ xp, floor, next, level }: { xp: number; floor: number; n
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex items-center gap-3 text-sm text-ink-400" role="status">
-      <span className="size-4 animate-spin rounded-full border-2 border-ink-600 border-t-brass-400" aria-hidden />
+      <span
+        className="size-4 animate-spin rounded-full border-2 border-ink-600 border-t-brass-400"
+        aria-hidden
+      />
       {label ?? 'Loading…'}
     </div>
   );
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-ink-100 sm:text-4xl">{title}</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-ink-100 sm:text-4xl">
+          {title}
+        </h1>
         {subtitle && <p className="mt-2 max-w-2xl text-ink-400">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -88,13 +146,22 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 export function ErrorText({ children }: { children?: ReactNode }) {
   if (!children) return null;
   return (
-    <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
+    <p
+      className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
+      role="alert"
+    >
       {children}
     </p>
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+export function Empty({
+  title,
+  children,
+}: {
+  title: string;
+  children?: ReactNode;
+}) {
   return (
     <div className="rounded-xl border border-dashed border-ink-700 px-6 py-10 text-center">
       <p className="font-medium text-ink-100">{title}</p>
@@ -103,11 +170,21 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   );
 }
 
-export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+export function Stat({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+}) {
   return (
     <div>
       <div className="label">{label}</div>
-      <div className="num mt-1 text-2xl font-semibold text-ink-100">{value}</div>
+      <div className="num mt-1 text-2xl font-semibold text-ink-100">
+        {value}
+      </div>
       {hint && <div className="mt-0.5 text-xs text-ink-400">{hint}</div>}
     </div>
   );
@@ -116,7 +193,10 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 export const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export function timeAgo(date: string | number | Date) {
-  const s = Math.max(1, Math.round((Date.now() - new Date(date).getTime()) / 1000));
+  const s = Math.max(
+    1,
+    Math.round((Date.now() - new Date(date).getTime()) / 1000),
+  );
   if (s < 60) return `${s}s ago`;
   if (s < 3600) return `${Math.round(s / 60)}m ago`;
   if (s < 86400) return `${Math.round(s / 3600)}h ago`;

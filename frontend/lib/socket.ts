@@ -46,7 +46,9 @@ export function disconnectSocket() {
   socket = null;
 }
 
-export type Ack<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
+export type Ack<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: { code: string; message: string } };
 
 export class SocketError extends Error {
   constructor(
@@ -58,13 +60,30 @@ export class SocketError extends Error {
 }
 
 /** Emit with acknowledgement; rejects with SocketError on a server-side error or timeout. */
-export function request<T = any>(event: string, payload: unknown = {}, timeoutMs = 10_000): Promise<T> {
+export function request<T = any>(
+  event: string,
+  payload: unknown = {},
+  timeoutMs = 10_000,
+): Promise<T> {
   const s = connectSocket();
   return new Promise((resolve, reject) => {
-    s.timeout(timeoutMs).emit(event, payload, (err: Error | null, res: Ack<T>) => {
-      if (err) return reject(new SocketError('TIMEOUT', 'The server did not answer in time.'));
-      if (!res?.ok) return reject(new SocketError(res?.error?.code ?? 'ERROR', res?.error?.message ?? 'Something went wrong.'));
-      resolve(res.data);
-    });
+    s.timeout(timeoutMs).emit(
+      event,
+      payload,
+      (err: Error | null, res: Ack<T>) => {
+        if (err)
+          return reject(
+            new SocketError('TIMEOUT', 'The server did not answer in time.'),
+          );
+        if (!res?.ok)
+          return reject(
+            new SocketError(
+              res?.error?.code ?? 'ERROR',
+              res?.error?.message ?? 'Something went wrong.',
+            ),
+          );
+        resolve(res.data);
+      },
+    );
   });
 }

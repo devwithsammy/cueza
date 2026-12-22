@@ -16,7 +16,11 @@ export function signAccessToken(claims: AccessClaims): string {
 }
 
 export function verifyAccessToken(token: string): AccessClaims {
-  const decoded = jwt.verify(token, config.jwt.accessSecret, { issuer: 'tamatsuki', audience: 'tamatsuki-api' });
-  if (typeof decoded === 'string' || !decoded.sub) throw new Error('Invalid token');
+  const decoded = jwt.verify(token, config.jwt.accessSecret, {
+    issuer: 'tamatsuki',
+    audience: 'tamatsuki-api',
+  });
+  if (typeof decoded === 'string' || !decoded.sub)
+    throw new Error('Invalid token');
   return { sub: decoded.sub, username: decoded.username, role: decoded.role };
 }

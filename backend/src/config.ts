@@ -48,7 +48,7 @@ export const config = {
   },
   uploadsDir: process.env.UPLOADS_DIR ?? 'uploads',
   /** Serve Swagger UI at /api/docs. On by default outside production. */
-  docsEnabled: parseInt(process.env.API_DOCS ?? "0", 10) === 1 || !isProd,
+  docsEnabled: parseInt(process.env.API_DOCS ?? '0', 10) === 1 || !isProd,
   logLevel: process.env.LOG_LEVEL ?? (isProd ? 'info' : 'debug'),
   game: {
     shotClockSeconds: Number(process.env.SHOT_CLOCK_SECONDS ?? 45),

@@ -9,7 +9,8 @@ const base =
 const variants: Record<Variant, string> = {
   primary: 'bg-brass-500 text-ink-950 hover:bg-brass-400',
   felt: 'bg-felt-500 text-white hover:bg-felt-400',
-  secondary: 'border border-ink-700 bg-ink-850 text-ink-100 hover:border-ink-600 hover:bg-ink-800',
+  secondary:
+    'border border-ink-700 bg-ink-850 text-ink-100 hover:border-ink-600 hover:bg-ink-800',
   ghost: 'text-ink-300 hover:text-ink-100 hover:bg-ink-800/70',
   danger: 'border border-danger/40 text-danger hover:bg-danger/10',
 };
@@ -19,7 +20,11 @@ const sizes: Record<Size, string> = {
   lg: 'h-12 px-6 text-base',
 };
 
-export function buttonClass(variant: Variant = 'secondary', size: Size = 'md', extra = '') {
+export function buttonClass(
+  variant: Variant = 'secondary',
+  size: Size = 'md',
+  extra = '',
+) {
   return `${base} ${variants[variant]} ${sizes[size]} ${extra}`;
 }
 
@@ -30,16 +35,41 @@ export function Button({
   className = '',
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; loading?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+  size?: Size;
+  loading?: boolean;
+}) {
   return (
-    <button {...props} disabled={props.disabled || loading} className={buttonClass(variant, size, className)}>
-      {loading && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
+    <button
+      {...props}
+      disabled={props.disabled || loading}
+      className={buttonClass(variant, size, className)}
+    >
+      {loading && (
+        <span
+          className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
+          aria-hidden
+        />
+      )}
       {children}
     </button>
   );
 }
 
-export function ButtonLink({ href, variant = 'secondary', size = 'md', className = '', children }: { href: string; variant?: Variant; size?: Size; className?: string; children: ReactNode }) {
+export function ButtonLink({
+  href,
+  variant = 'secondary',
+  size = 'md',
+  className = '',
+  children,
+}: {
+  href: string;
+  variant?: Variant;
+  size?: Size;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <Link href={href} className={buttonClass(variant, size, className)}>
       {children}

@@ -1,15 +1,24 @@
 'use client';
 
-import { useParams } from 'next/navigation';
-import { useState } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { MatchRow } from '@/components/MatchRow';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { Avatar, ErrorText, RankBadge, Spinner, Stat, XpBar, pct, titleCase } from '@/components/ui/bits';
+import {
+  Avatar,
+  ErrorText,
+  RankBadge,
+  Spinner,
+  Stat,
+  XpBar,
+  pct,
+  titleCase,
+} from '@/components/ui/bits';
 import { api, errorMessage } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
 import { useAuth } from '@/lib/stores/auth';
 import type { MatchSummary, Profile } from '@/lib/types';
+import { useParams } from 'next/navigation';
+import { useState } from 'react';
 
 export default function ProfilePage() {
   return (
@@ -22,9 +31,14 @@ export default function ProfilePage() {
 function ProfileView() {
   const { username } = useParams<{ username: string }>();
   const me = useAuth((s) => s.user!);
-  const { data, error, loading } = useApi<{ profile: Profile; online: boolean }>(`/api/users/${encodeURIComponent(username)}`);
+  const { data, error, loading } = useApi<{
+    profile: Profile;
+    online: boolean;
+  }>(`/api/users/${encodeURIComponent(username)}`);
   const p = data?.profile;
-  const matches = useApi<{ matches: MatchSummary[] }>(p ? `/api/matches?userId=${p.userId}` : null);
+  const matches = useApi<{ matches: MatchSummary[] }>(
+    p ? `/api/matches?userId=${p.userId}` : null,
+  );
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
@@ -47,9 +61,16 @@ function ProfileView() {
   return (
     <div className="space-y-6">
       <section className="panel flex flex-wrap items-center gap-6 p-6 sm:p-8">
-        <Avatar src={p.avatar} name={p.displayName} size={96} online={data.online} />
+        <Avatar
+          src={p.avatar}
+          name={p.displayName}
+          size={96}
+          online={data.online}
+        />
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-3xl font-semibold">{p.displayName}</h1>
+          <h1 className="font-display text-3xl font-semibold">
+            {p.displayName}
+          </h1>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-ink-400">
             <span>@{p.username}</span>
             <RankBadge rank={p.rank} />
@@ -57,7 +78,12 @@ function ProfileView() {
             <span>Joined {new Date(p.createdAt).toLocaleDateString()}</span>
           </div>
           <div className="mt-4 max-w-md">
-            <XpBar xp={p.xp} floor={p.levelFloorXp} next={p.nextLevelXp} level={p.level} />
+            <XpBar
+              xp={p.xp}
+              floor={p.levelFloorXp}
+              next={p.nextLevelXp}
+              level={p.level}
+            />
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -68,17 +94,64 @@ function ProfileView() {
             </>
           ) : (
             <>
-              <Button variant="primary" onClick={() => act(() => api('/api/social/friends/requests', { method: 'POST', body: { username: p.username } }), 'Friend request sent.')}>Add friend</Button>
-              <ButtonLink href={`/stats?u=${p.username}`}>Statistics</ButtonLink>
-              <Button variant="ghost" onClick={() => act(() => api('/api/social/blocks', { method: 'POST', body: { userId: p.userId } }), 'Player blocked.')}>Block</Button>
-              <Button variant="ghost" onClick={() => setReportOpen(!reportOpen)}>Report</Button>
+              <Button
+                variant="primary"
+                onClick={() =>
+                  act(
+                    () =>
+                      api('/api/social/friends/requests', {
+                        method: 'POST',
+                        body: { username: p.username },
+                      }),
+                    'Friend request sent.',
+                  )
+                }
+              >
+                Add friend
+              </Button>
+              <ButtonLink href={`/stats?u=${p.username}`}>
+                Statistics
+              </ButtonLink>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  act(
+                    () =>
+                      api('/api/social/blocks', {
+                        method: 'POST',
+                        body: { userId: p.userId },
+                      }),
+                    'Player blocked.',
+                  )
+                }
+              >
+                Block
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setReportOpen(!reportOpen)}
+              >
+                Report
+              </Button>
             </>
           )}
         </div>
       </section>
-      {msg && <p className="text-sm text-felt-400" role="status">{msg}</p>}
+      {msg && (
+        <p className="text-sm text-felt-400" role="status">
+          {msg}
+        </p>
+      )}
       <ErrorText>{err}</ErrorText>
-      {reportOpen && <ReportForm userId={p.userId} onDone={(m) => { setReportOpen(false); setMsg(m); }} />}
+      {reportOpen && (
+        <ReportForm
+          userId={p.userId}
+          onDone={(m) => {
+            setReportOpen(false);
+            setMsg(m);
+          }}
+        />
+      )}
 
       <section className="panel grid grid-cols-2 gap-6 p-6 sm:grid-cols-4 lg:grid-cols-7">
         <Stat label="Matches" value={p.totalMatches} />
@@ -93,7 +166,11 @@ function ProfileView() {
       <section className="panel p-6">
         <h2 className="font-semibold">Recent matches</h2>
         {matches.data?.matches.length ? (
-          <div className="mt-2 divide-y divide-ink-800">{matches.data.matches.map((m) => <MatchRow key={m.id} m={m} />)}</div>
+          <div className="mt-2 divide-y divide-ink-800">
+            {matches.data.matches.map((m) => (
+              <MatchRow key={m.id} m={m} />
+            ))}
+          </div>
         ) : (
           <p className="mt-2 text-sm text-ink-400">No matches yet.</p>
         )}
@@ -102,7 +179,13 @@ function ProfileView() {
   );
 }
 
-function ReportForm({ userId, onDone }: { userId: string; onDone(msg: string): void }) {
+function ReportForm({
+  userId,
+  onDone,
+}: {
+  userId: string;
+  onDone(msg: string): void;
+}) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
@@ -113,7 +196,14 @@ function ReportForm({ userId, onDone }: { userId: string; onDone(msg: string): v
         const f = new FormData(e.currentTarget);
         setBusy(true);
         try {
-          const r = await api<{ message: string }>('/api/social/reports', { method: 'POST', body: { userId, reason: f.get('reason'), details: f.get('details') } });
+          const r = await api<{ message: string }>('/api/social/reports', {
+            method: 'POST',
+            body: {
+              userId,
+              reason: f.get('reason'),
+              details: f.get('details'),
+            },
+          });
           onDone(r.message);
         } catch (err) {
           setError(errorMessage(err));
@@ -130,9 +220,17 @@ function ReportForm({ userId, onDone }: { userId: string; onDone(msg: string): v
         <option value="name">Offensive name</option>
         <option value="other">Other</option>
       </select>
-      <textarea name="details" maxLength={1000} rows={3} placeholder="What happened? (optional)" className="w-full" />
+      <textarea
+        name="details"
+        maxLength={1000}
+        rows={3}
+        placeholder="What happened? (optional)"
+        className="w-full"
+      />
       <ErrorText>{error}</ErrorText>
-      <Button type="submit" variant="danger" loading={busy}>Send report</Button>
+      <Button type="submit" variant="danger" loading={busy}>
+        Send report
+      </Button>
     </form>
   );
 }

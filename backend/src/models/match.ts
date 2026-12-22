@@ -1,4 +1,4 @@
-import { Schema, model, Types } from 'mongoose';
+import { model, Schema, Types } from 'mongoose';
 
 const participantSchema = new Schema(
   {
@@ -11,7 +11,10 @@ const participantSchema = new Schema(
     ratingAfter: { type: Number, default: null },
     ratingChange: { type: Number, default: 0 },
     xpEarned: { type: Number, default: 0 },
-    xpBreakdown: { type: [{ label: String, amount: Number, _id: false }], default: [] },
+    xpBreakdown: {
+      type: [{ label: String, amount: Number, _id: false }],
+      default: [],
+    },
     rankAfter: { type: String, default: null },
     levelAfter: { type: Number, default: null },
     shots: { type: Number, default: 0 },
@@ -24,11 +27,24 @@ const participantSchema = new Schema(
 const matchSchema = new Schema(
   {
     roomId: { type: String, required: true, unique: true },
-    gameMode: { type: String, enum: ['online', 'computer', 'ai'], required: true },
-    queue: { type: String, enum: ['ranked', 'casual', 'public', 'private', 'solo'], required: true },
+    gameMode: {
+      type: String,
+      enum: ['online', 'computer', 'ai'],
+      required: true,
+    },
+    queue: {
+      type: String,
+      enum: ['ranked', 'casual', 'public', 'private', 'solo'],
+      required: true,
+    },
     ranked: { type: Boolean, default: false },
     difficulty: { type: String, default: null },
-    status: { type: String, enum: ['PLAYING', 'COMPLETED', 'ABANDONED', 'VOID'], default: 'PLAYING', index: true },
+    status: {
+      type: String,
+      enum: ['PLAYING', 'COMPLETED', 'ABANDONED', 'VOID'],
+      default: 'PLAYING',
+      index: true,
+    },
     players: { type: [participantSchema], required: true },
     /** User ids of the human players, for history queries. */
     userIds: { type: [Types.ObjectId], index: true },

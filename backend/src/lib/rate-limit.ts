@@ -3,7 +3,13 @@ import { RedisStore, type RedisReply } from 'rate-limit-redis';
 import type { Redis } from './redis';
 
 /** HTTP rate limiters backed by Redis, so limits hold across all instances. */
-export function makeLimiter(redis: Redis | null, prefix: string, windowMs: number, limit: number, extra: Partial<Options> = {}) {
+export function makeLimiter(
+  redis: Redis | null,
+  prefix: string,
+  windowMs: number,
+  limit: number,
+  extra: Partial<Options> = {},
+) {
   return rateLimit({
     windowMs,
     limit,
@@ -14,7 +20,8 @@ export function makeLimiter(redis: Redis | null, prefix: string, windowMs: numbe
       ? {
           store: new RedisStore({
             prefix: `rl:${prefix}:`,
-            sendCommand: (command: string, ...args: string[]) => redis.call(command, ...args) as Promise<RedisReply>,
+            sendCommand: (command: string, ...args: string[]) =>
+              redis.call(command, ...args) as Promise<RedisReply>,
           }),
         }
       : {}),
@@ -23,8 +30,17 @@ export function makeLimiter(redis: Redis | null, prefix: string, windowMs: numbe
 }
 
 /** Fixed-window counter for socket events: returns false once `limit` is exceeded in `windowSeconds`. */
-export async function allowEvent(redis: Redis, key: string, limit: number, windowSeconds: number): Promise<boolean> {
+export async function allowEvent(
+  redis: Redis,
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<boolean> {
   const k = `rl:ev:${key}`;
-  const [[, count]] = (await redis.multi().incr(k).expire(k, windowSeconds, 'NX').exec()) as [[unknown, number], unknown];
+  const [[, count]] = (await redis
+    .multi()
+    .incr(k)
+    .expire(k, windowSeconds, 'NX')
+    .exec()) as [[unknown, number], unknown];
   return count <= limit;
 }

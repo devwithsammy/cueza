@@ -1,9 +1,15 @@
 'use client';
 
-import { chooseComputerShot, createGame, createRng, playShot, type GameState } from '@tamatsuki/engine';
-import { useEffect, useRef } from 'react';
 import { createPlayback, sample, type Playback } from '@/game/animator';
 import { drawScene, fitViewport, VIEW_H, VIEW_W } from '@/game/render';
+import {
+  chooseComputerShot,
+  createGame,
+  createRng,
+  playShot,
+  type GameState,
+} from '@tamatsuki/engine';
+import { useEffect, useRef } from 'react';
 
 /** Decorative: two local computer players trade shots on the landing page using the real engine. */
 export function DemoTable() {
@@ -14,7 +20,9 @@ export function DemoTable() {
     const canvas = canvasRef.current!;
     const wrap = wrapRef.current!;
     const ctx = canvas.getContext('2d')!;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
     let seed = 11;
     let game: GameState = createGame(seed);
     const rng = createRng(99);
@@ -24,7 +32,11 @@ export function DemoTable() {
 
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const vp = fitViewport(wrap.clientWidth, wrap.clientWidth * (VIEW_H / VIEW_W), dpr);
+      const vp = fitViewport(
+        wrap.clientWidth,
+        wrap.clientWidth * (VIEW_H / VIEW_W),
+        dpr,
+      );
       canvas.width = Math.round(vp.width * dpr);
       canvas.height = Math.round(vp.height * dpr);
       canvas.style.width = `${vp.width}px`;
@@ -51,13 +63,31 @@ export function DemoTable() {
           game = createGame(++seed);
           nextShotAt = now + 1200;
         } else {
-          const { shot } = chooseComputerShot(game, game.turn, game.turn === 0 ? 'hard' : 'medium', rng);
+          const { shot } = chooseComputerShot(
+            game,
+            game.turn,
+            game.turn === 0 ? 'hard' : 'medium',
+            rng,
+          );
           const r = playShot(game, game.turn, shot, { recordFps: 60 });
-          playback = createPlayback(r.sim.trajectory!, r.sim.balls.map((b) => b.id), r.sim.events.pocketed, now);
+          playback = createPlayback(
+            r.sim.trajectory!,
+            r.sim.balls.map((b) => b.id),
+            r.sim.events.pocketed,
+            now,
+          );
           game = r.state;
         }
       }
-      drawScene(ctx, vp, { balls, sinking, aim: null, placement: null, highlightIds: new Set(), cueVisible: false, cuePull: 0 });
+      drawScene(ctx, vp, {
+        balls,
+        sinking,
+        aim: null,
+        placement: null,
+        highlightIds: new Set(),
+        cueVisible: false,
+        cuePull: 0,
+      });
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -69,7 +99,12 @@ export function DemoTable() {
 
   return (
     <div ref={wrapRef} className="w-full">
-      <canvas ref={canvasRef} className="block w-full rounded-[28px] shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]" aria-label="Two computer players demonstrating a game of 8-ball" role="img" />
+      <canvas
+        ref={canvasRef}
+        className="block w-full rounded-[28px] shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
+        aria-label="Two computer players demonstrating a game of 8-ball"
+        role="img"
+      />
     </div>
   );
 }

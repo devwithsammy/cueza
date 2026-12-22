@@ -21,7 +21,13 @@ import { IntegrityFlag, Match } from '../../models/match';
 import { Season, SeasonStat } from '../../models/settings';
 import { Block, Friendship } from '../../models/social';
 import { PlayerProfile, User } from '../../models/user';
-import type { FinalizeInput, MatchGateway, PlayerCard, Room, RoomResult } from '../rooms/types';
+import type {
+  FinalizeInput,
+  MatchGateway,
+  PlayerCard,
+  Room,
+  RoomResult,
+} from '../rooms/types';
 import { rankFor } from './ranks';
 import { ratingSystem } from './rating';
 import { getEconomySettings } from './settings.service';
@@ -32,10 +38,17 @@ export const pairKeyOf = (a: string, b: string) => [a, b].sort().join(':');
 
 let seasonCache: { id: Types.ObjectId; at: number } | null = null;
 export async function activeSeasonId(): Promise<Types.ObjectId> {
-  if (seasonCache && Date.now() - seasonCache.at < 60_000) return seasonCache.id;
-  let season = await Season.findOne({ active: true }).sort({ number: -1 }).lean();
+  if (seasonCache && Date.now() - seasonCache.at < 60_000)
+    return seasonCache.id;
+  let season = await Season.findOne({ active: true })
+    .sort({ number: -1 })
+    .lean();
   if (!season) {
-    await Season.updateOne({ number: 1 }, { $setOnInsert: { name: 'Season 1', number: 1, active: true } }, { upsert: true });
+    await Season.updateOne(
+      { number: 1 },
+      { $setOnInsert: { name: 'Season 1', number: 1, active: true } },
+      { upsert: true },
+    );
     season = await Season.findOne({ active: true }).sort({ number: -1 }).lean();
   }
   seasonCache = { id: season!._id, at: Date.now() };
@@ -79,7 +92,10 @@ async function createMatch(room: Room) {
         status: 'PLAYING',
         seasonId,
         userIds: humans.map((h) => oid(h.userId!)),
-        pairKey: humans.length === 2 ? pairKeyOf(humans[0].userId!, humans[1].userId!) : null,
+        pairKey:
+          humans.length === 2
+            ? pairKeyOf(humans[0].userId!, humans[1].userId!)
+            : null,
         players: room.players.map((p) => ({
           seat: p.seat,
           kind: p.kind,
@@ -108,7 +124,10 @@ function resultFromMatch(match: InstanceType<typeof Match>): RoomResult {
       ratingAfter: p.ratingAfter ?? null,
       ratingChange: p.ratingChange ?? 0,
       xpEarned: p.xpEarned ?? 0,
-      xpBreakdown: (p.xpBreakdown ?? []).map((b) => ({ label: b.label ?? '', amount: b.amount ?? 0 })),
+      xpBreakdown: (p.xpBreakdown ?? []).map((b) => ({
+        label: b.label ?? '',
+        amount: b.amount ?? 0,
+      })),
       rankAfter: p.rankAfter ?? null,
       levelAfter: p.levelAfter ?? null,
     })),
@@ -128,16 +147,23 @@ async function finalize(input: FinalizeInput): Promise<RoomResult> {
   const shotCount = room.game?.shotCount ?? 0;
   const humans = room.players.filter((p) => p.kind === 'human' && p.userId);
   const profiles = new Map(
-    (await PlayerProfile.find({ userId: { $in: humans.map((h) => oid(h.userId!)) } }).lean()).map((p) => [
-      String(p.userId),
-      p,
-    ]),
+    (
+      await PlayerProfile.find({
+        userId: { $in: humans.map((h) => oid(h.userId!)) },
+      }).lean()
+    ).map((p) => [String(p.userId), p]),
   );
 
   // Void: the game ended (abandoned) before it really started. No winner, no rewards.
-  const isVoid = winnerSeat === null || (abandonedBy !== null && shotCount < xpCfg.minShotsForXp);
+  const isVoid =
+    winnerSeat === null ||
+    (abandonedBy !== null && shotCount < xpCfg.minShotsForXp);
   let counted = !isVoid;
-  const flags: { userId: string | null; type: string; details: Record<string, unknown> }[] = [];
+  const flags: {
+    userId: string | null;
+    type: string;
+    details: Record<string, unknown>;
+  }[] = [];
 
   // Anti-farming: the same two accounts playing each other over and over.
   if (counted && humans.length === 2) {
@@ -150,7 +176,12 @@ async function finalize(input: FinalizeInput): Promise<RoomResult> {
     });
     if (recent >= xpCfg.maxPairGamesPerDay) {
       counted = false;
-      for (const h of humans) flags.push({ userId: h.userId, type: 'pair-farming', details: { pairKey, recent } });
+      for (const h of humans)
+        flags.push({
+          userId: h.userId,
+          type: 'pair-farming',
+          details: { pairKey, recent },
+        });
     }
   }
 
@@ -171,14 +202,30 @@ async function finalize(input: FinalizeInput): Promise<RoomResult> {
 
   const today = utcDay();
   const players = room.players.map((p) => {
-    const base = { seat: p.seat, kind: p.kind, userId: p.userId ? oid(p.userId) : null, username: p.username, difficulty: p.difficulty };
+    const base = {
+      seat: p.seat,
+      kind: p.kind,
+      userId: p.userId ? oid(p.userId) : null,
+      username: p.username,
+      difficulty: p.difficulty,
+    };
     const stats = {
       shots: room.stats.shots[p.seat],
       ballsPocketed: room.stats.pocketed[p.seat],
       fouls: room.stats.fouls[p.seat],
     };
     if (p.kind !== 'human' || !p.userId) {
-      return { ...base, ...stats, ratingBefore: null, ratingAfter: null, ratingChange: 0, xpEarned: 0, xpBreakdown: [], rankAfter: null, levelAfter: null };
+      return {
+        ...base,
+        ...stats,
+        ratingBefore: null,
+        ratingAfter: null,
+        ratingChange: 0,
+        xpEarned: 0,
+        xpBreakdown: [],
+        rankAfter: null,
+        levelAfter: null,
+      };
     }
     const profile = profiles.get(p.userId);
     const opponent = room.players[p.seat === 0 ? 1 : 0];
@@ -186,14 +233,23 @@ async function finalize(input: FinalizeInput): Promise<RoomResult> {
     const r = ratings.get(p.seat);
     const ratingNow = profile?.rating ?? p.rating;
     const ratingAfter = r ? ratingNow + (r.after - r.before) : ratingNow;
-    const opponentStrength = opponent.kind === 'human' ? opponent.rating : BOT_STRENGTH[opponent.difficulty as BotDifficulty] ?? 1000;
+    const opponentStrength =
+      opponent.kind === 'human'
+        ? opponent.rating
+        : (BOT_STRENGTH[opponent.difficulty as BotDifficulty] ?? 1000);
     const award = calculateXp(xpCfg, {
       won,
       ratingGap: opponentStrength - p.rating,
       streakAfter: won ? (profile?.winStreak ?? 0) + 1 : 0,
       botDifficulty: opponent.kind === 'human' ? null : opponent.difficulty,
-      counted: counted && shotCount >= xpCfg.minShotsForXp && abandonedBy !== p.seat,
-      daily: (profile?.daily as never) ?? { day: '', matches: 0, wins: 0, claimed: [] },
+      counted:
+        counted && shotCount >= xpCfg.minShotsForXp && abandonedBy !== p.seat,
+      daily: (profile?.daily as never) ?? {
+        day: '',
+        matches: 0,
+        wins: 0,
+        claimed: [],
+      },
       today,
     });
     const xpAfter = (profile?.xp ?? 0) + award.total;
@@ -212,8 +268,13 @@ async function finalize(input: FinalizeInput): Promise<RoomResult> {
   });
 
   const winner = winnerSeat !== null ? room.players[winnerSeat] : null;
-  const loser = winnerSeat !== null ? room.players[winnerSeat === 0 ? 1 : 0] : null;
-  const status = isVoid ? 'VOID' : abandonedBy !== null ? 'ABANDONED' : 'COMPLETED';
+  const loser =
+    winnerSeat !== null ? room.players[winnerSeat === 0 ? 1 : 0] : null;
+  const status = isVoid
+    ? 'VOID'
+    : abandonedBy !== null
+      ? 'ABANDONED'
+      : 'COMPLETED';
 
   const claimed = await withTransaction(async (session) => {
     const doc = await Match.findOneAndUpdate(
@@ -240,7 +301,15 @@ async function finalize(input: FinalizeInput): Promise<RoomResult> {
     );
     if (!doc) return null;
     // Daily progress is stored on the profile together with the rewards.
-    await applyRewards(String(doc._id), session, new Map(players.filter((p) => 'daily' in p).map((p) => [p.seat, (p as { daily: unknown }).daily])));
+    await applyRewards(
+      String(doc._id),
+      session,
+      new Map(
+        players
+          .filter((p) => 'daily' in p)
+          .map((p) => [p.seat, (p as { daily: unknown }).daily]),
+      ),
+    );
     return doc;
   });
 
@@ -249,7 +318,8 @@ async function finalize(input: FinalizeInput): Promise<RoomResult> {
     const stored = await Match.findOne({ roomId: room.id });
     return resultFromMatch(stored!);
   }
-  for (const f of flags) await gateway.flag(f.userId, room.id, f.type, f.details);
+  for (const f of flags)
+    await gateway.flag(f.userId, room.id, f.type, f.details);
   return resultFromMatch(claimed);
 }
 
@@ -258,7 +328,11 @@ async function finalize(input: FinalizeInput): Promise<RoomResult> {
  * call any number of times: each profile is only updated if the match id is
  * not yet in its appliedMatchIds list.
  */
-export async function applyRewards(matchId: string, session?: ClientSession, dailyBySeat?: Map<number, unknown>) {
+export async function applyRewards(
+  matchId: string,
+  session?: ClientSession,
+  dailyBySeat?: Map<number, unknown>,
+) {
   const match = await Match.findById(matchId).session(session ?? null);
   if (!match || !match.resultProcessed || match.rewardsApplied) return;
   const { xp: xpCfg } = await getEconomySettings();
@@ -274,24 +348,64 @@ export async function applyRewards(matchId: string, session?: ClientSession, dai
         $set: {
           xp: { $add: ['$xp', p.xpEarned ?? 0] },
           rating: { $add: ['$rating', p.ratingChange ?? 0] },
-          ratedMatches: { $add: ['$ratedMatches', match.ranked && match.counted ? 1 : 0] },
+          ratedMatches: {
+            $add: ['$ratedMatches', match.ranked && match.counted ? 1 : 0],
+          },
           wins: { $add: ['$wins', decided && won ? 1 : 0] },
           losses: { $add: ['$losses', decided && !won ? 1 : 0] },
           totalMatches: { $add: ['$totalMatches', decided ? 1 : 0] },
-          winStreak: decided ? (won ? { $add: ['$winStreak', 1] } : 0) : '$winStreak',
-          [`modeCounts.${match.gameMode}`]: { $add: [{ $ifNull: [`$modeCounts.${match.gameMode}`, 0] }, 1] },
-          'stats.shots': { $add: [{ $ifNull: ['$stats.shots', 0] }, p.shots ?? 0] },
-          'stats.ballsPocketed': { $add: [{ $ifNull: ['$stats.ballsPocketed', 0] }, p.ballsPocketed ?? 0] },
-          'stats.fouls': { $add: [{ $ifNull: ['$stats.fouls', 0] }, p.fouls ?? 0] },
-          appliedMatchIds: { $slice: [{ $concatArrays: [{ $ifNull: ['$appliedMatchIds', []] }, [matchId]] }, -200] },
-          ...(dailyBySeat?.has(p.seat) ? { daily: { $literal: dailyBySeat.get(p.seat) } } : {}),
+          winStreak: decided
+            ? won
+              ? { $add: ['$winStreak', 1] }
+              : 0
+            : '$winStreak',
+          [`modeCounts.${match.gameMode}`]: {
+            $add: [{ $ifNull: [`$modeCounts.${match.gameMode}`, 0] }, 1],
+          },
+          'stats.shots': {
+            $add: [{ $ifNull: ['$stats.shots', 0] }, p.shots ?? 0],
+          },
+          'stats.ballsPocketed': {
+            $add: [
+              { $ifNull: ['$stats.ballsPocketed', 0] },
+              p.ballsPocketed ?? 0,
+            ],
+          },
+          'stats.fouls': {
+            $add: [{ $ifNull: ['$stats.fouls', 0] }, p.fouls ?? 0],
+          },
+          appliedMatchIds: {
+            $slice: [
+              {
+                $concatArrays: [
+                  { $ifNull: ['$appliedMatchIds', []] },
+                  [matchId],
+                ],
+              },
+              -200,
+            ],
+          },
+          ...(dailyBySeat?.has(p.seat)
+            ? { daily: { $literal: dailyBySeat.get(p.seat) } }
+            : {}),
         },
       },
       {
         $set: {
           highestWinStreak: { $max: ['$highestWinStreak', '$winStreak'] },
-          winRate: { $cond: [{ $gt: ['$totalMatches', 0] }, { $divide: ['$wins', '$totalMatches'] }, 0] },
-          level: { $add: [{ $floor: { $sqrt: { $divide: ['$xp', xpCfg.levelBase] } } }, 1] },
+          winRate: {
+            $cond: [
+              { $gt: ['$totalMatches', 0] },
+              { $divide: ['$wins', '$totalMatches'] },
+              0,
+            ],
+          },
+          level: {
+            $add: [
+              { $floor: { $sqrt: { $divide: ['$xp', xpCfg.levelBase] } } },
+              1,
+            ],
+          },
           ...(p.rankAfter ? { rank: p.rankAfter } : {}),
         },
       },
@@ -303,18 +417,43 @@ export async function applyRewards(matchId: string, session?: ClientSession, dai
     );
     if (res.modifiedCount === 1) {
       await updatePreferredMode(p.userId, session);
-      if (decided) await updateSeasonStat(seasonId, p.userId, p.username, won, p.xpEarned ?? 0, p.ratingChange ?? 0, session);
+      if (decided)
+        await updateSeasonStat(
+          seasonId,
+          p.userId,
+          p.username,
+          won,
+          p.xpEarned ?? 0,
+          p.ratingChange ?? 0,
+          session,
+        );
     }
   }
-  await Match.updateOne({ _id: match._id }, { $set: { rewardsApplied: true } }, { session });
+  await Match.updateOne(
+    { _id: match._id },
+    { $set: { rewardsApplied: true } },
+    { session },
+  );
 }
 
-async function updatePreferredMode(userId: Types.ObjectId, session?: ClientSession) {
-  const p = await PlayerProfile.findOne({ userId }).select('modeCounts').session(session ?? null).lean();
+async function updatePreferredMode(
+  userId: Types.ObjectId,
+  session?: ClientSession,
+) {
+  const p = await PlayerProfile.findOne({ userId })
+    .select('modeCounts')
+    .session(session ?? null)
+    .lean();
   if (!p?.modeCounts) return;
   const counts = p.modeCounts as Record<string, number>;
-  const preferred = (['online', 'computer', 'ai'] as const).reduce((a, b) => ((counts[b] ?? 0) > (counts[a] ?? 0) ? b : a));
-  await PlayerProfile.updateOne({ userId }, { $set: { preferredMode: preferred } }, { session });
+  const preferred = (['online', 'computer', 'ai'] as const).reduce((a, b) =>
+    (counts[b] ?? 0) > (counts[a] ?? 0) ? b : a,
+  );
+  await PlayerProfile.updateOne(
+    { userId },
+    { $set: { preferredMode: preferred } },
+    { session },
+  );
 }
 
 async function updateSeasonStat(
@@ -326,7 +465,10 @@ async function updateSeasonStat(
   ratingChange: number,
   session?: ClientSession,
 ) {
-  const profile = await PlayerProfile.findOne({ userId }).select('rating').session(session ?? null).lean();
+  const profile = await PlayerProfile.findOne({ userId })
+    .select('rating')
+    .session(session ?? null)
+    .lean();
   await SeasonStat.collection.updateOne(
     { seasonId, userId },
     [
@@ -337,7 +479,9 @@ async function updateSeasonStat(
           username,
           usernameLower: username.toLowerCase(),
           rating: profile?.rating ?? 1000,
-          ratingChange: { $add: [{ $ifNull: ['$ratingChange', 0] }, ratingChange] },
+          ratingChange: {
+            $add: [{ $ifNull: ['$ratingChange', 0] }, ratingChange],
+          },
           xp: { $add: [{ $ifNull: ['$xp', 0] }, xp] },
           wins: { $add: [{ $ifNull: ['$wins', 0] }, won ? 1 : 0] },
           losses: { $add: [{ $ifNull: ['$losses', 0] }, won ? 0 : 1] },
@@ -347,7 +491,9 @@ async function updateSeasonStat(
       },
       {
         $set: {
-          highestWinStreak: { $max: [{ $ifNull: ['$highestWinStreak', 0] }, '$winStreak'] },
+          highestWinStreak: {
+            $max: [{ $ifNull: ['$highestWinStreak', 0] }, '$winStreak'],
+          },
           winRate: { $divide: ['$wins', '$totalMatches'] },
         },
       },
@@ -358,15 +504,25 @@ async function updateSeasonStat(
 
 /** Finish any match whose result was claimed but whose rewards were not fully applied (e.g. after a crash). */
 export async function reconcileRewards() {
-  const pending = await Match.find({ resultProcessed: true, rewardsApplied: false }).select('_id').limit(500).lean();
+  const pending = await Match.find({
+    resultProcessed: true,
+    rewardsApplied: false,
+  })
+    .select('_id')
+    .limit(500)
+    .lean();
   for (const m of pending) {
     try {
       await applyRewards(String(m._id));
     } catch (error) {
-      logger.error({ err: error, matchId: m._id }, 'Failed to reconcile match rewards');
+      logger.error(
+        { err: error, matchId: m._id },
+        'Failed to reconcile match rewards',
+      );
     }
   }
-  if (pending.length) logger.info({ count: pending.length }, 'Reconciled match rewards');
+  if (pending.length)
+    logger.info({ count: pending.length }, 'Reconciled match rewards');
 }
 
 export const gateway: MatchGateway = {
@@ -374,7 +530,12 @@ export const gateway: MatchGateway = {
   createMatch,
   finalize,
   async flag(userId, roomId, type, details) {
-    await IntegrityFlag.create({ userId: userId ? oid(userId) : null, roomId, type, details });
+    await IntegrityFlag.create({
+      userId: userId ? oid(userId) : null,
+      roomId,
+      type,
+      details,
+    });
   },
   async isBlocked(a, b) {
     if (!Types.ObjectId.isValid(a) || !Types.ObjectId.isValid(b)) return false;
@@ -387,7 +548,10 @@ export const gateway: MatchGateway = {
     return n > 0;
   },
   async areFriends(a, b) {
-    const f = await Friendship.findOne({ pairKey: pairKeyOf(a, b), status: 'accepted' }).lean();
+    const f = await Friendship.findOne({
+      pairKey: pairKeyOf(a, b),
+      status: 'accepted',
+    }).lean();
     return !!f;
   },
 };

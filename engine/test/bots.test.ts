@@ -13,7 +13,11 @@ import {
   type GameState,
 } from '../src';
 
-async function playOut(a: [BotKind, BotDifficulty], b: [BotKind, BotDifficulty], seed: number) {
+async function playOut(
+  a: [BotKind, BotDifficulty],
+  b: [BotKind, BotDifficulty],
+  seed: number,
+) {
   let state: GameState = createGame(seed, (seed % 2) as 0 | 1);
   const rng = createRng(seed * 31 + 7);
   let shots = 0;
@@ -53,7 +57,12 @@ describe('bots', () => {
         { id: 1, x: 400, y: 400, pocketed: false },
         { id: 2, x: 1900, y: 1000, pocketed: false },
         { id: 8, x: 1270, y: 200, pocketed: false },
-        ...[3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15].map((id) => ({ id, x: 0, y: 0, pocketed: true })),
+        ...[3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15].map((id) => ({
+          id,
+          x: 0,
+          y: 0,
+          pocketed: true,
+        })),
       ],
     };
     const shots = directShots(state, 0, 700, 700);
@@ -64,7 +73,11 @@ describe('bots', () => {
   it('stronger difficulties win more often (fixed seeds)', async () => {
     let strongWins = 0;
     for (let seed = 1; seed <= 4; seed++) {
-      const { state } = await playOut(['computer', 'easy'], ['ai', 'advanced'], seed);
+      const { state } = await playOut(
+        ['computer', 'easy'],
+        ['ai', 'advanced'],
+        seed,
+      );
       if (state.winner === 1) strongWins++;
     }
     expect(strongWins).toBeGreaterThanOrEqual(3);
@@ -79,18 +92,36 @@ describe('bot fallbacks', () => {
     const cy = 635;
     const ring = [9, 10, 11, 12, 13, 14, 15, 8].map((id, i) => {
       const a = (i / 8) * Math.PI * 2;
-      return { id, x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, pocketed: false };
+      return {
+        id,
+        x: cx + Math.cos(a) * R,
+        y: cy + Math.sin(a) * R,
+        pocketed: false,
+      };
     });
     const state: GameState = {
       ...createGame(1),
       isBreak: false,
       ballInHand: null,
       groups: ['solids', 'stripes'],
-      balls: [{ id: 0, x: cx, y: cy, pocketed: false }, { id: 1, x: 200, y: 200, pocketed: false }, ...ring, ...[2, 3, 4, 5, 6, 7].map((id) => ({ id, x: 0, y: 0, pocketed: true }))],
+      balls: [
+        { id: 0, x: cx, y: cy, pocketed: false },
+        { id: 1, x: 200, y: 200, pocketed: false },
+        ...ring,
+        ...[2, 3, 4, 5, 6, 7].map((id) => ({ id, x: 0, y: 0, pocketed: true })),
+      ],
     };
     for (const kind of ['computer', 'ai'] as const) {
-      for (const d of kind === 'computer' ? ['easy', 'expert'] : ['beginner', 'master']) {
-        const { shot } = await chooseBotShot(kind, d as BotDifficulty, state, 0, createRng(1));
+      for (const d of kind === 'computer'
+        ? ['easy', 'expert']
+        : ['beginner', 'master']) {
+        const { shot } = await chooseBotShot(
+          kind,
+          d as BotDifficulty,
+          state,
+          0,
+          createRng(1),
+        );
         expect(validateShot(state, 0, shot)).toBeNull();
       }
     }

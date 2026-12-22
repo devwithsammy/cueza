@@ -1,18 +1,37 @@
 'use client';
 
-import { isValidPlacement, legalTargets, TABLE_HEIGHT, TABLE_WIDTH, BALL_RADIUS, type GameState, type Seat } from '@tamatsuki/engine';
-import { useEffect, useRef } from 'react';
 import { computeAim } from '@/game/aim';
 import { sample } from '@/game/animator';
-import { drawScene, fitViewport, toTable, VIEW_H, VIEW_W, type Scene } from '@/game/render';
+import {
+  drawScene,
+  fitViewport,
+  toTable,
+  VIEW_H,
+  VIEW_W,
+  type Scene,
+} from '@/game/render';
 import { useAim } from '@/lib/stores/aim';
 import { useGame } from '@/lib/stores/game';
+import {
+  BALL_RADIUS,
+  isValidPlacement,
+  legalTargets,
+  TABLE_HEIGHT,
+  TABLE_WIDTH,
+  type GameState,
+  type Seat,
+} from '@tamatsuki/engine';
+import { useEffect, useRef } from 'react';
 
 interface Props {
   mySeat: Seat | null;
   canShoot: boolean;
   showGuide: boolean;
-  onAimChange(aim: { angle: number; power: number; cueBall?: { x: number; y: number } }): void;
+  onAimChange(aim: {
+    angle: number;
+    power: number;
+    cueBall?: { x: number; y: number };
+  }): void;
 }
 
 /**
@@ -59,7 +78,15 @@ export function GameTable({ mySeat, canShoot, showGuide, onAimChange }: Props) {
         raf = requestAnimationFrame(frame);
         return;
       }
-      const scene: Scene = { balls: game.balls, sinking: new Map(), aim: null, placement: null, highlightIds: new Set(), cueVisible: false, cuePull: 0 };
+      const scene: Scene = {
+        balls: game.balls,
+        sinking: new Map(),
+        aim: null,
+        placement: null,
+        highlightIds: new Set(),
+        cueVisible: false,
+        cuePull: 0,
+      };
 
       if (g.playback) {
         const s = sample(g.playback, now);
@@ -70,19 +97,42 @@ export function GameTable({ mySeat, canShoot, showGuide, onAimChange }: Props) {
         const placing = game.ballInHand && !a.placed;
         const cue = a.cueBall ?? game.balls.find((b) => b.id === 0)!;
         if (game.ballInHand && a.cueBall) {
-          scene.placement = { x: a.cueBall.x, y: a.cueBall.y, valid: isValidPlacement(game.balls, a.cueBall, game.ballInHand), zone: game.ballInHand };
+          scene.placement = {
+            x: a.cueBall.x,
+            y: a.cueBall.y,
+            valid: isValidPlacement(game.balls, a.cueBall, game.ballInHand),
+            zone: game.ballInHand,
+          };
         }
         if (!placing) {
-          scene.aim = computeAim(game.balls, cue.x, cue.y, a.angle, a.power, legalTargets(game, p.mySeat), p.showGuide);
+          scene.aim = computeAim(
+            game.balls,
+            cue.x,
+            cue.y,
+            a.angle,
+            a.power,
+            legalTargets(game, p.mySeat),
+            p.showGuide,
+          );
           scene.cueVisible = true;
           scene.cuePull = a.power;
         }
-        for (const id of legalTargets(game, p.mySeat)) scene.highlightIds.add(id);
+        for (const id of legalTargets(game, p.mySeat))
+          scene.highlightIds.add(id);
       } else if (g.opponentAim && now - g.opponentAim.at < 4000) {
         const o = g.opponentAim;
         const cue = o.cueBall ?? game.balls.find((b) => b.id === 0)!;
-        if (o.cueBall && game.ballInHand) scene.placement = { x: o.cueBall.x, y: o.cueBall.y, valid: true, zone: game.ballInHand };
-        scene.aim = { ...computeAim(game.balls, cue.x, cue.y, o.angle, o.power, [], false), showGuide: false };
+        if (o.cueBall && game.ballInHand)
+          scene.placement = {
+            x: o.cueBall.x,
+            y: o.cueBall.y,
+            valid: true,
+            zone: game.ballInHand,
+          };
+        scene.aim = {
+          ...computeAim(game.balls, cue.x, cue.y, o.angle, o.power, [], false),
+          showGuide: false,
+        };
         scene.cueVisible = true;
         scene.cuePull = o.power;
       }
@@ -102,18 +152,30 @@ export function GameTable({ mySeat, canShoot, showGuide, onAimChange }: Props) {
     const canvas = canvasRef.current!;
     const pos = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
-      return toTable(vpRef.current, e.clientX - rect.left, e.clientY - rect.top);
+      return toTable(
+        vpRef.current,
+        e.clientX - rect.left,
+        e.clientY - rect.top,
+      );
     };
     const game = (): GameState | null => useGame.getState().room?.game ?? null;
-    const active = () => propsRef.current.canShoot && !useGame.getState().playback && !useAim.getState().charging;
-    const cuePos = (g: GameState) => useAim.getState().cueBall ?? g.balls.find((b) => b.id === 0)!;
+    const active = () =>
+      propsRef.current.canShoot &&
+      !useGame.getState().playback &&
+      !useAim.getState().charging;
+    const cuePos = (g: GameState) =>
+      useAim.getState().cueBall ?? g.balls.find((b) => b.id === 0)!;
     const clampTable = (p: { x: number; y: number }) => ({
       x: Math.max(BALL_RADIUS, Math.min(TABLE_WIDTH - BALL_RADIUS, p.x)),
       y: Math.max(BALL_RADIUS, Math.min(TABLE_HEIGHT - BALL_RADIUS, p.y)),
     });
     const emit = () => {
       const a = useAim.getState();
-      propsRef.current.onAimChange({ angle: a.angle, power: a.power, ...(a.cueBall ? { cueBall: a.cueBall } : {}) });
+      propsRef.current.onAimChange({
+        angle: a.angle,
+        power: a.power,
+        ...(a.cueBall ? { cueBall: a.cueBall } : {}),
+      });
     };
 
     const move = (e: PointerEvent) => {
@@ -140,7 +202,8 @@ export function GameTable({ mySeat, canShoot, showGuide, onAimChange }: Props) {
       if (g.ballInHand) {
         if (!a.placed) {
           const spot = clampTable(p);
-          if (isValidPlacement(g.balls, spot, g.ballInHand)) a.set({ cueBall: spot, placed: true });
+          if (isValidPlacement(g.balls, spot, g.ballInHand))
+            a.set({ cueBall: spot, placed: true });
           emit();
           return;
         }

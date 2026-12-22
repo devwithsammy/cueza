@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
 import { setSoundEnabled } from '@/game/sound';
 import { connectSocket, disconnectSocket } from '@/lib/socket';
 import { useAuth } from '@/lib/stores/auth';
-import { useNotifications, type AppNotification } from '@/lib/stores/notifications';
+import {
+  useNotifications,
+  type AppNotification,
+} from '@/lib/stores/notifications';
+import { useEffect, type ReactNode } from 'react';
 
 /** Restores the session from the refresh cookie and keeps the real-time connection alive while signed in. */
 export function Providers({ children }: { children: ReactNode }) {
@@ -26,8 +29,10 @@ export function Providers({ children }: { children: ReactNode }) {
     const socket = connectSocket();
     const notifications = useNotifications.getState();
     notifications.load().catch(() => undefined);
-    const onNotification = (n: AppNotification) => useNotifications.getState().add(n);
-    const onResume = ({ roomId }: { roomId: string }) => useNotifications.getState().setActiveRoom(roomId);
+    const onNotification = (n: AppNotification) =>
+      useNotifications.getState().add(n);
+    const onResume = ({ roomId }: { roomId: string }) =>
+      useNotifications.getState().setActiveRoom(roomId);
     socket.on('notification', onNotification);
     socket.on('room:resume', onResume);
     return () => {

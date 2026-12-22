@@ -9,7 +9,11 @@ import { config } from '../config';
 type Json = Record<string, unknown>;
 
 const ref = (name: string): Json => ({ $ref: `#/components/schemas/${name}` });
-const obj = (properties: Json, required?: string[]): Json => ({ type: 'object', properties, ...(required ? { required } : {}) });
+const obj = (properties: Json, required?: string[]): Json => ({
+  type: 'object',
+  properties,
+  ...(required ? { required } : {}),
+});
 const arr = (items: Json): Json => ({ type: 'array', items });
 const str = (extra: Json = {}): Json => ({ type: 'string', ...extra });
 const int = (extra: Json = {}): Json => ({ type: 'integer', ...extra });
@@ -20,12 +24,30 @@ const id: Json = { type: 'string', example: '665f1c2e9b1d4a0012345678' };
 const nullable = (schema: Json): Json => ({ ...schema, nullable: true });
 const freeform: Json = { type: 'object', additionalProperties: true };
 
-const json = (schema: Json, description = 'OK') => ({ description, content: { 'application/json': { schema } } });
-const body = (schema: Json) => ({ required: true, content: { 'application/json': { schema } } });
+const json = (schema: Json, description = 'OK') => ({
+  description,
+  content: { 'application/json': { schema } },
+});
+const body = (schema: Json) => ({
+  required: true,
+  content: { 'application/json': { schema } },
+});
 const resp = (name: string) => ({ $ref: `#/components/responses/${name}` });
 
-const pathParam = (name: string, description?: string) => ({ name, in: 'path', required: true, schema: str(), description });
-const query = (name: string, schema: Json, description?: string) => ({ name, in: 'query', required: false, schema, description });
+const pathParam = (name: string, description?: string) => ({
+  name,
+  in: 'path',
+  required: true,
+  schema: str(),
+  description,
+});
+const query = (name: string, schema: Json, description?: string) => ({
+  name,
+  in: 'query',
+  required: false,
+  schema,
+  description,
+});
 const csrfHeader = { $ref: '#/components/parameters/CsrfHeader' };
 
 const bearer = [{ bearerAuth: [] }];
@@ -36,7 +58,11 @@ const message = json(ref('Message'));
 const authErrors = { '401': resp('Unauthorized'), '403': resp('Forbidden') };
 const adminErrors = { '400': resp('BadRequest'), ...authErrors };
 
-const password = str({ minLength: 8, maxLength: 128, description: 'At least 8 characters, with letters and numbers.' });
+const password = str({
+  minLength: 8,
+  maxLength: 128,
+  description: 'At least 8 characters, with letters and numbers.',
+});
 
 export const openApiSpec = {
   openapi: '3.0.3',
@@ -65,7 +91,10 @@ export const openApiSpec = {
     { name: 'Users', description: 'Player profiles' },
     { name: 'Matches', description: 'Match history' },
     { name: 'Leaderboards' },
-    { name: 'Social', description: 'Friends, blocks, reports and notifications' },
+    {
+      name: 'Social',
+      description: 'Friends, blocks, reports and notifications',
+    },
     { name: 'Rooms' },
     { name: 'Admin', description: 'Admin-only endpoints (role `admin`)' },
   ],
@@ -84,7 +113,10 @@ export const openApiSpec = {
       },
     },
     responses: {
-      BadRequest: json(ref('Error'), 'Invalid request (code `VALIDATION` for body/query errors)'),
+      BadRequest: json(
+        ref('Error'),
+        'Invalid request (code `VALIDATION` for body/query errors)',
+      ),
       Unauthorized: json(ref('Error'), 'Missing or expired access token'),
       Forbidden: json(ref('Error'), 'Not allowed (or account suspended)'),
       NotFound: json(ref('Error'), 'Not found'),
@@ -115,8 +147,17 @@ export const openApiSpec = {
         },
         ['id', 'username', 'email', 'role'],
       ),
-      AuthResult: obj({ accessToken: str(), user: ref('User') }, ['accessToken', 'user']),
-      Session: obj({ id, userAgent: str(), ip: str(), createdAt: date, lastUsedAt: date }),
+      AuthResult: obj({ accessToken: str(), user: ref('User') }, [
+        'accessToken',
+        'user',
+      ]),
+      Session: obj({
+        id,
+        userAgent: str(),
+        ip: str(),
+        createdAt: date,
+        lastUsedAt: date,
+      }),
       Settings: obj({
         sound: bool,
         aimGuide: bool,
@@ -129,7 +170,9 @@ export const openApiSpec = {
         avatar: nullable(str()),
         xp: int(),
         level: int(),
-        levelFloorXp: int({ description: 'XP at which the current level started' }),
+        levelFloorXp: int({
+          description: 'XP at which the current level started',
+        }),
         nextLevelXp: int({ description: 'XP needed for the next level' }),
         rating: int(),
         rank: str(),
@@ -184,7 +227,9 @@ export const openApiSpec = {
         startedAt: date,
         completedAt: nullable(date),
         players: arr(ref('MatchPlayer')),
-        mySeat: nullable(int({ description: "The viewer's seat, if they played" })),
+        mySeat: nullable(
+          int({ description: "The viewer's seat, if they played" }),
+        ),
         won: nullable(bool),
       }),
       LeaderboardEntry: obj({
@@ -204,8 +249,21 @@ export const openApiSpec = {
         xp: int(),
         value: num({ description: 'The value of the chosen category' }),
       }),
-      Season: obj({ id, name: str(), number: int(), active: bool, startsAt: date, endsAt: nullable(date) }),
-      Rank: obj({ name: str({ maxLength: 30 }), minRating: int({ minimum: 0, maximum: 5000 }) }, ['name', 'minRating']),
+      Season: obj({
+        id,
+        name: str(),
+        number: int(),
+        active: bool,
+        startsAt: date,
+        endsAt: nullable(date),
+      }),
+      Rank: obj(
+        {
+          name: str({ maxLength: 30 }),
+          minRating: int({ minimum: 0, maximum: 5000 }),
+        },
+        ['name', 'minRating'],
+      ),
       XpSettings: obj({
         completeMatch: int(),
         win: int(),
@@ -223,26 +281,43 @@ export const openApiSpec = {
       EconomySettings: obj({ xp: ref('XpSettings'), ranks: arr(ref('Rank')) }),
       Notification: obj({
         id,
-        type: str({ enum: ['friend-request', 'friend-accepted', 'match-invite', 'system'] }),
+        type: str({
+          enum: ['friend-request', 'friend-accepted', 'match-invite', 'system'],
+        }),
         data: freeform,
         read: bool,
         createdAt: date,
       }),
-      Friendship: obj({ id, status: str({ enum: ['pending', 'accepted'] }), since: date, player: ref('PlayerCard') }),
+      Friendship: obj({
+        id,
+        status: str({ enum: ['pending', 'accepted'] }),
+        since: date,
+        player: ref('PlayerCard'),
+      }),
     },
   },
   paths: {
     // ── System ──
     '/health': {
-      get: { tags: ['System'], summary: 'Liveness check', responses: { '200': json(obj({ status: str({ example: 'ok' }) })) } },
+      get: {
+        tags: ['System'],
+        summary: 'Liveness check',
+        responses: { '200': json(obj({ status: str({ example: 'ok' }) })) },
+      },
     },
     '/ready': {
       get: {
         tags: ['System'],
         summary: 'Readiness check (MongoDB and Redis)',
         responses: {
-          '200': json(obj({ mongo: bool, redis: bool }), 'Both stores reachable'),
-          '503': json(obj({ mongo: bool, redis: bool }), 'A store is unreachable'),
+          '200': json(
+            obj({ mongo: bool, redis: bool }),
+            'Both stores reachable',
+          ),
+          '503': json(
+            obj({ mongo: bool, redis: bool }),
+            'A store is unreachable',
+          ),
         },
       },
     },
@@ -269,18 +344,25 @@ export const openApiSpec = {
       post: {
         tags: ['Waitlist'],
         summary: 'Join the waiting list',
-        description: 'Idempotent: joining twice with the same email still returns 201. Limited to 10 requests per 15 minutes.',
+        description:
+          'Idempotent: joining twice with the same email still returns 201. Limited to 10 requests per 15 minutes.',
         requestBody: body(
           obj(
             {
               email: str({ format: 'email', maxLength: 254 }),
-              website: str({ description: 'Honeypot field. Leave empty; bots that fill it are silently ignored.' }),
+              website: str({
+                description:
+                  'Honeypot field. Leave empty; bots that fill it are silently ignored.',
+              }),
             },
             ['email'],
           ),
         ),
         responses: {
-          '201': json(ref('Message'), "Added (message: \"You're on the list!\")"),
+          '201': json(
+            ref('Message'),
+            'Added (message: "You\'re on the list!")',
+          ),
           '400': json(ref('Message'), 'Invalid email'),
           '429': resp('TooManyRequests'),
         },
@@ -292,37 +374,68 @@ export const openApiSpec = {
       post: {
         tags: ['Auth'],
         summary: 'Create an account',
-        description: 'Sets the refresh cookie. Limited to 20 requests per 15 minutes.',
+        description:
+          'Sets the refresh cookie. Limited to 20 requests per 15 minutes.',
         requestBody: body(
           obj(
             {
-              username: str({ minLength: 3, maxLength: 20, pattern: '^[a-zA-Z0-9_]+$' }),
+              username: str({
+                minLength: 3,
+                maxLength: 20,
+                pattern: '^[a-zA-Z0-9_]+$',
+              }),
               email: str({ format: 'email', maxLength: 254 }),
               password,
             },
             ['username', 'email', 'password'],
           ),
         ),
-        responses: { '201': json(ref('AuthResult'), 'Created'), '400': resp('BadRequest'), '409': resp('Conflict'), '429': resp('TooManyRequests') },
+        responses: {
+          '201': json(ref('AuthResult'), 'Created'),
+          '400': resp('BadRequest'),
+          '409': resp('Conflict'),
+          '429': resp('TooManyRequests'),
+        },
       },
     },
     '/auth/login': {
       post: {
         tags: ['Auth'],
         summary: 'Sign in with username or email',
-        description: 'Sets the refresh cookie. Limited to 20 requests per 15 minutes.',
-        requestBody: body(obj({ login: str({ description: 'Username or email', maxLength: 254 }), password: str({ maxLength: 128 }) }, ['login', 'password'])),
-        responses: { '200': json(ref('AuthResult')), '400': resp('BadRequest'), '401': resp('Unauthorized'), '403': resp('Forbidden'), '429': resp('TooManyRequests') },
+        description:
+          'Sets the refresh cookie. Limited to 20 requests per 15 minutes.',
+        requestBody: body(
+          obj(
+            {
+              login: str({ description: 'Username or email', maxLength: 254 }),
+              password: str({ maxLength: 128 }),
+            },
+            ['login', 'password'],
+          ),
+        ),
+        responses: {
+          '200': json(ref('AuthResult')),
+          '400': resp('BadRequest'),
+          '401': resp('Unauthorized'),
+          '403': resp('Forbidden'),
+          '429': resp('TooManyRequests'),
+        },
       },
     },
     '/auth/refresh': {
       post: {
         tags: ['Auth'],
         summary: 'Get a new access token',
-        description: 'Uses and rotates the refresh cookie. Limited to 30 requests a minute.',
+        description:
+          'Uses and rotates the refresh cookie. Limited to 30 requests a minute.',
         security: [{ refreshCookie: [] }],
         parameters: [csrfHeader],
-        responses: { '200': json(ref('AuthResult')), '400': resp('BadRequest'), '401': resp('Unauthorized'), '429': resp('TooManyRequests') },
+        responses: {
+          '200': json(ref('AuthResult')),
+          '400': resp('BadRequest'),
+          '401': resp('Unauthorized'),
+          '429': resp('TooManyRequests'),
+        },
       },
     },
     '/auth/logout': {
@@ -335,14 +448,22 @@ export const openApiSpec = {
       },
     },
     '/auth/logout-all': {
-      post: { tags: ['Auth'], summary: 'Sign out everywhere', security: bearer, responses: { '200': message, ...authErrors } },
+      post: {
+        tags: ['Auth'],
+        summary: 'Sign out everywhere',
+        security: bearer,
+        responses: { '200': message, ...authErrors },
+      },
     },
     '/auth/sessions': {
       get: {
         tags: ['Auth'],
         summary: 'List your active sessions',
         security: bearer,
-        responses: { '200': json(obj({ sessions: arr(ref('Session')) })), ...authErrors },
+        responses: {
+          '200': json(obj({ sessions: arr(ref('Session')) })),
+          ...authErrors,
+        },
       },
     },
     '/auth/sessions/{id}': {
@@ -358,28 +479,57 @@ export const openApiSpec = {
       post: {
         tags: ['Auth'],
         summary: 'Confirm an email address',
-        requestBody: body(obj({ token: str({ minLength: 10, maxLength: 200 }) }, ['token'])),
-        responses: { '200': json(obj({ user: ref('User') })), '400': resp('BadRequest'), '429': resp('TooManyRequests') },
+        requestBody: body(
+          obj({ token: str({ minLength: 10, maxLength: 200 }) }, ['token']),
+        ),
+        responses: {
+          '200': json(obj({ user: ref('User') })),
+          '400': resp('BadRequest'),
+          '429': resp('TooManyRequests'),
+        },
       },
     },
     '/auth/resend-verification': {
-      post: { tags: ['Auth'], summary: 'Send a new verification email', security: bearer, responses: { '200': message, ...authErrors, '429': resp('TooManyRequests') } },
+      post: {
+        tags: ['Auth'],
+        summary: 'Send a new verification email',
+        security: bearer,
+        responses: {
+          '200': message,
+          ...authErrors,
+          '429': resp('TooManyRequests'),
+        },
+      },
     },
     '/auth/forgot-password': {
       post: {
         tags: ['Auth'],
         summary: 'Request a password reset email',
-        description: 'Always returns 200, whether or not the email has an account.',
+        description:
+          'Always returns 200, whether or not the email has an account.',
         requestBody: body(obj({ email: str({ format: 'email' }) }, ['email'])),
-        responses: { '200': message, '400': resp('BadRequest'), '429': resp('TooManyRequests') },
+        responses: {
+          '200': message,
+          '400': resp('BadRequest'),
+          '429': resp('TooManyRequests'),
+        },
       },
     },
     '/auth/reset-password': {
       post: {
         tags: ['Auth'],
         summary: 'Set a new password with a reset token',
-        requestBody: body(obj({ token: str({ minLength: 10, maxLength: 200 }), password }, ['token', 'password'])),
-        responses: { '200': message, '400': resp('BadRequest'), '429': resp('TooManyRequests') },
+        requestBody: body(
+          obj({ token: str({ minLength: 10, maxLength: 200 }), password }, [
+            'token',
+            'password',
+          ]),
+        ),
+        responses: {
+          '200': message,
+          '400': resp('BadRequest'),
+          '429': resp('TooManyRequests'),
+        },
       },
     },
     '/auth/change-password': {
@@ -388,8 +538,18 @@ export const openApiSpec = {
         summary: 'Change your password',
         description: 'Signs you out of all sessions.',
         security: bearer,
-        requestBody: body(obj({ current: str({ maxLength: 128 }), password }, ['current', 'password'])),
-        responses: { '200': message, '400': resp('BadRequest'), ...authErrors, '429': resp('TooManyRequests') },
+        requestBody: body(
+          obj({ current: str({ maxLength: 128 }), password }, [
+            'current',
+            'password',
+          ]),
+        ),
+        responses: {
+          '200': message,
+          '400': resp('BadRequest'),
+          ...authErrors,
+          '429': resp('TooManyRequests'),
+        },
       },
     },
 
@@ -399,7 +559,17 @@ export const openApiSpec = {
         tags: ['Users'],
         summary: 'Your account, profile and settings',
         security: bearer,
-        responses: { '200': json(obj({ user: ref('User'), profile: ref('Profile'), settings: ref('Settings') })), ...authErrors, '404': resp('NotFound') },
+        responses: {
+          '200': json(
+            obj({
+              user: ref('User'),
+              profile: ref('Profile'),
+              settings: ref('Settings'),
+            }),
+          ),
+          ...authErrors,
+          '404': resp('NotFound'),
+        },
       },
       patch: {
         tags: ['Users'],
@@ -413,21 +583,38 @@ export const openApiSpec = {
             settings: ref('Settings'),
           }),
         ),
-        responses: { '200': json(obj({ profile: ref('Profile') })), '400': resp('BadRequest'), ...authErrors, '429': resp('TooManyRequests') },
+        responses: {
+          '200': json(obj({ profile: ref('Profile') })),
+          '400': resp('BadRequest'),
+          ...authErrors,
+          '429': resp('TooManyRequests'),
+        },
       },
     },
     '/users/me/avatar': {
       post: {
         tags: ['Users'],
         summary: 'Upload an avatar',
-        description: 'PNG, JPEG or WebP, up to 1 MB. The file type is checked from its contents.',
+        description:
+          'PNG, JPEG or WebP, up to 1 MB. The file type is checked from its contents.',
         security: bearer,
         requestBody: {
           required: true,
-          content: { 'multipart/form-data': { schema: obj({ avatar: str({ format: 'binary' }) }, ['avatar']) } },
+          content: {
+            'multipart/form-data': {
+              schema: obj({ avatar: str({ format: 'binary' }) }, ['avatar']),
+            },
+          },
         },
         responses: {
-          '200': json(obj({ avatar: str({ example: '/uploads/avatars/665f1c2e9b1d4a0012345678-a1b2c3d4e5f6.png' }) })),
+          '200': json(
+            obj({
+              avatar: str({
+                example:
+                  '/uploads/avatars/665f1c2e9b1d4a0012345678-a1b2c3d4e5f6.png',
+              }),
+            }),
+          ),
           '400': resp('BadRequest'),
           ...authErrors,
           '413': json(ref('Error'), 'File too large'),
@@ -440,8 +627,17 @@ export const openApiSpec = {
         tags: ['Users'],
         summary: 'Search players by username prefix',
         security: bearer,
-        parameters: [{ ...query('q', str({ minLength: 2, maxLength: 20 })), required: true }],
-        responses: { '200': json(obj({ players: arr(ref('PlayerCard')) })), '400': resp('BadRequest'), ...authErrors },
+        parameters: [
+          {
+            ...query('q', str({ minLength: 2, maxLength: 20 })),
+            required: true,
+          },
+        ],
+        responses: {
+          '200': json(obj({ players: arr(ref('PlayerCard')) })),
+          '400': resp('BadRequest'),
+          ...authErrors,
+        },
       },
     },
     '/users/{username}': {
@@ -450,7 +646,10 @@ export const openApiSpec = {
         summary: "A player's public profile",
         security: optionalBearer,
         parameters: [pathParam('username')],
-        responses: { '200': json(obj({ profile: ref('Profile'), online: bool })), '404': resp('NotFound') },
+        responses: {
+          '200': json(obj({ profile: ref('Profile'), online: bool })),
+          '404': resp('NotFound'),
+        },
       },
     },
     '/users/{username}/stats': {
@@ -465,8 +664,16 @@ export const openApiSpec = {
               profile: ref('Profile'),
               ratingHistory: arr(obj({ at: date, rating: int() })),
               recentForm: arr(str({ enum: ['W', 'L'] })),
-              byMode: { type: 'object', additionalProperties: obj({ played: int(), won: int() }), description: 'Keyed by `online` or `<mode>:<difficulty>`' },
-              averages: obj({ ballsPerMatch: num(), foulRate: num(), potRate: num() }),
+              byMode: {
+                type: 'object',
+                additionalProperties: obj({ played: int(), won: int() }),
+                description: 'Keyed by `online` or `<mode>:<difficulty>`',
+              },
+              averages: obj({
+                ballsPerMatch: num(),
+                foulRate: num(),
+                potRate: num(),
+              }),
               sampleSize: int(),
             }),
           ),
@@ -483,10 +690,24 @@ export const openApiSpec = {
         security: bearer,
         parameters: [
           query('page', int({ minimum: 1, maximum: 500, default: 1 })),
-          query('mode', str({ enum: ['all', 'online', 'computer', 'ai'], default: 'all' })),
+          query(
+            'mode',
+            str({ enum: ['all', 'online', 'computer', 'ai'], default: 'all' }),
+          ),
           query('userId', str(), "Another player's id; defaults to you"),
         ],
-        responses: { '200': json(obj({ matches: arr(ref('Match')), total: int(), page: int(), pages: int() })), '400': resp('BadRequest'), ...authErrors },
+        responses: {
+          '200': json(
+            obj({
+              matches: arr(ref('Match')),
+              total: int(),
+              page: int(),
+              pages: int(),
+            }),
+          ),
+          '400': resp('BadRequest'),
+          ...authErrors,
+        },
       },
     },
     '/matches/{id}': {
@@ -495,7 +716,11 @@ export const openApiSpec = {
         summary: 'One match',
         security: bearer,
         parameters: [pathParam('id', 'Match id')],
-        responses: { '200': json(obj({ match: ref('Match') })), ...authErrors, '404': resp('NotFound') },
+        responses: {
+          '200': json(obj({ match: ref('Match') })),
+          ...authErrors,
+          '404': resp('NotFound'),
+        },
       },
     },
 
@@ -504,11 +729,25 @@ export const openApiSpec = {
       get: {
         tags: ['Leaderboards'],
         summary: 'A leaderboard page (25 per page)',
-        description: 'Signed-in viewers also get their own standing in `me`. Win rate needs at least 10 matches to appear.',
+        description:
+          'Signed-in viewers also get their own standing in `me`. Win rate needs at least 10 matches to appear.',
         security: optionalBearer,
         parameters: [
-          query('category', str({ enum: ['rating', 'wins', 'winRate', 'streak', 'matches', 'xp'], default: 'rating' })),
-          query('season', str({ pattern: '^(all-time|current|[a-f0-9]{24})$', default: 'all-time' }), '`all-time`, `current` or a season id'),
+          query(
+            'category',
+            str({
+              enum: ['rating', 'wins', 'winRate', 'streak', 'matches', 'xp'],
+              default: 'rating',
+            }),
+          ),
+          query(
+            'season',
+            str({
+              pattern: '^(all-time|current|[a-f0-9]{24})$',
+              default: 'all-time',
+            }),
+            '`all-time`, `current` or a season id',
+          ),
           query('page', int({ minimum: 1, maximum: 400, default: 1 })),
           query('search', str({ maxLength: 20 }), 'Username prefix'),
         ],
@@ -529,7 +768,11 @@ export const openApiSpec = {
       },
     },
     '/leaderboards/seasons': {
-      get: { tags: ['Leaderboards'], summary: 'All seasons, newest first', responses: { '200': json(obj({ seasons: arr(ref('Season')) })) } },
+      get: {
+        tags: ['Leaderboards'],
+        summary: 'All seasons, newest first',
+        responses: { '200': json(obj({ seasons: arr(ref('Season')) })) },
+      },
     },
 
     // ── Social ──
@@ -539,7 +782,13 @@ export const openApiSpec = {
         summary: 'Friends and pending requests',
         security: bearer,
         responses: {
-          '200': json(obj({ friends: arr(ref('Friendship')), incoming: arr(ref('Friendship')), outgoing: arr(ref('Friendship')) })),
+          '200': json(
+            obj({
+              friends: arr(ref('Friendship')),
+              incoming: arr(ref('Friendship')),
+              outgoing: arr(ref('Friendship')),
+            }),
+          ),
           ...authErrors,
         },
       },
@@ -548,12 +797,21 @@ export const openApiSpec = {
       post: {
         tags: ['Social'],
         summary: 'Send a friend request',
-        description: 'If that player had already asked you, this accepts their request instead. Limited to 20 requests a minute.',
+        description:
+          'If that player had already asked you, this accepts their request instead. Limited to 20 requests a minute.',
         security: bearer,
-        requestBody: body(obj({ username: str({ minLength: 3, maxLength: 20 }) }, ['username'])),
+        requestBody: body(
+          obj({ username: str({ minLength: 3, maxLength: 20 }) }, ['username']),
+        ),
         responses: {
-          '200': json(obj({ status: str({ enum: ['accepted'] }) }), 'Their pending request was accepted'),
-          '201': json(obj({ status: str({ enum: ['pending'] }) }), 'Request sent'),
+          '200': json(
+            obj({ status: str({ enum: ['accepted'] }) }),
+            'Their pending request was accepted',
+          ),
+          '201': json(
+            obj({ status: str({ enum: ['pending'] }) }),
+            'Request sent',
+          ),
           '400': resp('BadRequest'),
           ...authErrors,
           '404': resp('NotFound'),
@@ -567,8 +825,21 @@ export const openApiSpec = {
         tags: ['Social'],
         summary: 'Accept or reject a friend request sent to you',
         security: bearer,
-        parameters: [pathParam('id', 'Friendship id'), { name: 'action', in: 'path', required: true, schema: str({ enum: ['accept', 'reject'] }) }],
-        responses: { '200': json(obj({ status: str({ enum: ['accepted', 'rejected'] }) })), '400': resp('BadRequest'), ...authErrors, '404': resp('NotFound') },
+        parameters: [
+          pathParam('id', 'Friendship id'),
+          {
+            name: 'action',
+            in: 'path',
+            required: true,
+            schema: str({ enum: ['accept', 'reject'] }),
+          },
+        ],
+        responses: {
+          '200': json(obj({ status: str({ enum: ['accepted', 'rejected'] }) })),
+          '400': resp('BadRequest'),
+          ...authErrors,
+          '404': resp('NotFound'),
+        },
       },
     },
     '/social/friends/{userId}': {
@@ -577,18 +848,36 @@ export const openApiSpec = {
         summary: 'Remove a friend (or cancel a request)',
         security: bearer,
         parameters: [pathParam('userId')],
-        responses: { '200': json(obj({ removed: bool })), '400': resp('BadRequest'), ...authErrors },
+        responses: {
+          '200': json(obj({ removed: bool })),
+          '400': resp('BadRequest'),
+          ...authErrors,
+        },
       },
     },
     '/social/blocks': {
-      get: { tags: ['Social'], summary: 'Players you have blocked', security: bearer, responses: { '200': json(obj({ blocked: arr(ref('PlayerCard')) })), ...authErrors } },
+      get: {
+        tags: ['Social'],
+        summary: 'Players you have blocked',
+        security: bearer,
+        responses: {
+          '200': json(obj({ blocked: arr(ref('PlayerCard')) })),
+          ...authErrors,
+        },
+      },
       post: {
         tags: ['Social'],
         summary: 'Block a player',
-        description: 'Also removes any friendship. Limited to 20 requests a minute.',
+        description:
+          'Also removes any friendship. Limited to 20 requests a minute.',
         security: bearer,
         requestBody: body(obj({ userId: id }, ['userId'])),
-        responses: { '201': json(obj({ blocked: bool })), '400': resp('BadRequest'), ...authErrors, '429': resp('TooManyRequests') },
+        responses: {
+          '201': json(obj({ blocked: bool })),
+          '400': resp('BadRequest'),
+          ...authErrors,
+          '429': resp('TooManyRequests'),
+        },
       },
     },
     '/social/blocks/{userId}': {
@@ -597,7 +886,11 @@ export const openApiSpec = {
         summary: 'Unblock a player',
         security: bearer,
         parameters: [pathParam('userId')],
-        responses: { '200': json(obj({ blocked: bool })), '400': resp('BadRequest'), ...authErrors },
+        responses: {
+          '200': json(obj({ blocked: bool })),
+          '400': resp('BadRequest'),
+          ...authErrors,
+        },
       },
     },
     '/social/reports': {
@@ -610,14 +903,22 @@ export const openApiSpec = {
           obj(
             {
               userId: id,
-              reason: str({ enum: ['cheating', 'abuse', 'spam', 'name', 'other'] }),
+              reason: str({
+                enum: ['cheating', 'abuse', 'spam', 'name', 'other'],
+              }),
               details: str({ maxLength: 1000 }),
               matchId: id,
             },
             ['userId', 'reason'],
           ),
         ),
-        responses: { '201': message, '400': resp('BadRequest'), ...authErrors, '404': resp('NotFound'), '429': resp('TooManyRequests') },
+        responses: {
+          '201': message,
+          '400': resp('BadRequest'),
+          ...authErrors,
+          '404': resp('NotFound'),
+          '429': resp('TooManyRequests'),
+        },
       },
     },
     '/social/notifications': {
@@ -625,11 +926,21 @@ export const openApiSpec = {
         tags: ['Social'],
         summary: 'Your latest 40 notifications',
         security: bearer,
-        responses: { '200': json(obj({ notifications: arr(ref('Notification')), unread: int() })), ...authErrors },
+        responses: {
+          '200': json(
+            obj({ notifications: arr(ref('Notification')), unread: int() }),
+          ),
+          ...authErrors,
+        },
       },
     },
     '/social/notifications/read': {
-      post: { tags: ['Social'], summary: 'Mark all notifications read', security: bearer, responses: { '200': json(obj({ ok: bool })), ...authErrors } },
+      post: {
+        tags: ['Social'],
+        summary: 'Mark all notifications read',
+        security: bearer,
+        responses: { '200': json(obj({ ok: bool })), ...authErrors },
+      },
     },
 
     // ── Rooms ──
@@ -639,7 +950,10 @@ export const openApiSpec = {
         summary: 'Open public rooms',
         description: 'Joining and playing happen over Socket.IO.',
         security: bearer,
-        responses: { '200': json(obj({ rooms: arr(freeform) })), ...authErrors },
+        responses: {
+          '200': json(obj({ rooms: arr(freeform) })),
+          ...authErrors,
+        },
       },
     },
 
@@ -707,11 +1021,24 @@ export const openApiSpec = {
       patch: {
         tags: ['Admin'],
         summary: 'Suspend or reinstate a user',
-        description: 'Suspending signs the user out everywhere, concedes any game in progress and removes them from matchmaking.',
+        description:
+          'Suspending signs the user out everywhere, concedes any game in progress and removes them from matchmaking.',
         security: bearer,
         parameters: [pathParam('id', 'User id')],
-        requestBody: body(obj({ status: str({ enum: ['active', 'suspended'] }), reason: str({ maxLength: 300 }) }, ['status'])),
-        responses: { '200': json(obj({ id, status: str() })), ...adminErrors, '404': resp('NotFound') },
+        requestBody: body(
+          obj(
+            {
+              status: str({ enum: ['active', 'suspended'] }),
+              reason: str({ maxLength: 300 }),
+            },
+            ['status'],
+          ),
+        ),
+        responses: {
+          '200': json(obj({ id, status: str() })),
+          ...adminErrors,
+          '404': resp('NotFound'),
+        },
       },
     },
     '/admin/matches': {
@@ -719,8 +1046,17 @@ export const openApiSpec = {
         tags: ['Admin'],
         summary: 'List matches (25 per page)',
         security: bearer,
-        parameters: [query('page', int({ minimum: 1, default: 1 })), query('status', str()), query('userId', str())],
-        responses: { '200': json(obj({ total: int(), pages: int(), matches: arr(ref('Match')) })), ...adminErrors },
+        parameters: [
+          query('page', int({ minimum: 1, default: 1 })),
+          query('status', str()),
+          query('userId', str()),
+        ],
+        responses: {
+          '200': json(
+            obj({ total: int(), pages: int(), matches: arr(ref('Match')) }),
+          ),
+          ...adminErrors,
+        },
       },
     },
     '/admin/reports': {
@@ -728,7 +1064,12 @@ export const openApiSpec = {
         tags: ['Admin'],
         summary: 'Player reports (latest 100)',
         security: bearer,
-        parameters: [query('status', str({ enum: ['open', 'actioned', 'dismissed'], default: 'open' }))],
+        parameters: [
+          query(
+            'status',
+            str({ enum: ['open', 'actioned', 'dismissed'], default: 'open' }),
+          ),
+        ],
         responses: {
           '200': json(
             obj({
@@ -757,8 +1098,20 @@ export const openApiSpec = {
         summary: 'Resolve a report',
         security: bearer,
         parameters: [pathParam('id', 'Report id')],
-        requestBody: body(obj({ status: str({ enum: ['actioned', 'dismissed'] }), resolution: str({ maxLength: 500 }) }, ['status'])),
-        responses: { '200': json(obj({ id, status: str() })), ...adminErrors, '404': resp('NotFound') },
+        requestBody: body(
+          obj(
+            {
+              status: str({ enum: ['actioned', 'dismissed'] }),
+              resolution: str({ maxLength: 500 }),
+            },
+            ['status'],
+          ),
+        ),
+        responses: {
+          '200': json(obj({ id, status: str() })),
+          ...adminErrors,
+          '404': resp('NotFound'),
+        },
       },
     },
     '/admin/flags': {
@@ -769,7 +1122,16 @@ export const openApiSpec = {
         responses: {
           '200': json(
             obj({
-              flags: arr(obj({ id, type: str(), roomId: str(), details: freeform, createdAt: date, user: nullable(obj({ id, username: str() })) })),
+              flags: arr(
+                obj({
+                  id,
+                  type: str(),
+                  roomId: str(),
+                  details: freeform,
+                  createdAt: date,
+                  user: nullable(obj({ id, username: str() })),
+                }),
+              ),
             }),
           ),
           ...authErrors,
@@ -786,30 +1148,67 @@ export const openApiSpec = {
       },
     },
     '/admin/rooms': {
-      get: { tags: ['Admin'], summary: 'Active game rooms', security: bearer, responses: { '200': json(obj({ rooms: arr(freeform) })), ...authErrors } },
+      get: {
+        tags: ['Admin'],
+        summary: 'Active game rooms',
+        security: bearer,
+        responses: {
+          '200': json(obj({ rooms: arr(freeform) })),
+          ...authErrors,
+        },
+      },
     },
     '/admin/matchmaking': {
-      get: { tags: ['Admin'], summary: 'Matchmaking pool stats', security: bearer, responses: { '200': json(obj({ pools: freeform })), ...authErrors } },
+      get: {
+        tags: ['Admin'],
+        summary: 'Matchmaking pool stats',
+        security: bearer,
+        responses: { '200': json(obj({ pools: freeform })), ...authErrors },
+      },
     },
     '/admin/settings': {
-      get: { tags: ['Admin'], summary: 'Economy settings (XP and ranks)', security: bearer, responses: { '200': json(ref('EconomySettings')), ...authErrors } },
+      get: {
+        tags: ['Admin'],
+        summary: 'Economy settings (XP and ranks)',
+        security: bearer,
+        responses: { '200': json(ref('EconomySettings')), ...authErrors },
+      },
       put: {
         tags: ['Admin'],
         summary: 'Update economy settings',
-        description: 'XP fields are merged into the current values; `ranks` replaces the whole list (max 20).',
+        description:
+          'XP fields are merged into the current values; `ranks` replaces the whole list (max 20).',
         security: bearer,
-        requestBody: body(obj({ xp: ref('XpSettings'), ranks: arr(ref('Rank')) })),
+        requestBody: body(
+          obj({ xp: ref('XpSettings'), ranks: arr(ref('Rank')) }),
+        ),
         responses: { '200': json(ref('EconomySettings')), ...adminErrors },
       },
     },
     '/admin/seasons': {
-      get: { tags: ['Admin'], summary: 'All seasons (raw documents)', security: bearer, responses: { '200': json(obj({ seasons: arr(freeform) })), ...authErrors } },
+      get: {
+        tags: ['Admin'],
+        summary: 'All seasons (raw documents)',
+        security: bearer,
+        responses: {
+          '200': json(obj({ seasons: arr(freeform) })),
+          ...authErrors,
+        },
+      },
       post: {
         tags: ['Admin'],
         summary: 'Start a new season',
-        description: 'Closes the active season; its stats are kept for history.',
+        description:
+          'Closes the active season; its stats are kept for history.',
         security: bearer,
-        requestBody: { required: false, content: { 'application/json': { schema: obj({ name: str({ minLength: 2, maxLength: 60 }) }) } } },
+        requestBody: {
+          required: false,
+          content: {
+            'application/json': {
+              schema: obj({ name: str({ minLength: 2, maxLength: 60 }) }),
+            },
+          },
+        },
         responses: { '201': json(obj({ season: freeform })), ...adminErrors },
       },
     },
@@ -819,7 +1218,16 @@ export const openApiSpec = {
         summary: "A user's active sessions",
         security: bearer,
         parameters: [pathParam('userId')],
-        responses: { '200': json(obj({ sessions: arr(obj({ id, ip: str(), userAgent: str(), lastUsedAt: date })) })), ...adminErrors },
+        responses: {
+          '200': json(
+            obj({
+              sessions: arr(
+                obj({ id, ip: str(), userAgent: str(), lastUsedAt: date }),
+              ),
+            }),
+          ),
+          ...adminErrors,
+        },
       },
     },
   },

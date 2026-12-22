@@ -1,16 +1,28 @@
+import Redis from 'ioredis';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import Redis from 'ioredis';
 import { Server } from 'socket.io';
 import { io as connectClient, type Socket } from 'socket.io-client';
 import { MatchmakingService } from '../src/modules/matchmaking/matchmaking.service';
-import { createEmitter, registerGateway } from '../src/modules/realtime/gateway';
-import { RoomService, type RoomServiceOptions } from '../src/modules/rooms/room.service';
+import {
+  createEmitter,
+  registerGateway,
+} from '../src/modules/realtime/gateway';
+import {
+  RoomService,
+  type RoomServiceOptions,
+} from '../src/modules/rooms/room.service';
 import { RoomStore, TimerQueue } from '../src/modules/rooms/store';
-import type { FinalizeInput, MatchGateway, PlayerCard, RoomResult } from '../src/modules/rooms/types';
+import type {
+  FinalizeInput,
+  MatchGateway,
+  PlayerCard,
+  RoomResult,
+} from '../src/modules/rooms/types';
 import { Presence } from '../src/modules/social/presence';
 
-export const REDIS_URL = process.env.TEST_REDIS_URL ?? 'redis://127.0.0.1:6379/15';
+export const REDIS_URL =
+  process.env.TEST_REDIS_URL ?? 'redis://127.0.0.1:6379/15';
 
 /** In-memory stand-in for the MongoDB gateway, with the same idempotency contract. */
 export class FakeGateway implements MatchGateway {
@@ -23,7 +35,15 @@ export class FakeGateway implements MatchGateway {
   matches = 0;
 
   addPlayer(userId: string, rating = 1000) {
-    this.players.set(userId, { userId, username: userId, displayName: userId, avatar: null, rating, rank: 'Amateur', level: 1 });
+    this.players.set(userId, {
+      userId,
+      username: userId,
+      displayName: userId,
+      avatar: null,
+      rating,
+      rank: 'Amateur',
+      level: 1,
+    });
   }
   async loadPlayer(userId: string) {
     return this.players.get(userId) ?? null;
@@ -117,7 +137,12 @@ export async function startServer(options: Partial<RoomServiceOptions> = {}) {
   const clients: Socket[] = [];
 
   const connect = async (userId: string): Promise<Socket> => {
-    const socket = connectClient(url, { auth: { token: userId }, transports: ['websocket'], forceNew: true, reconnection: false });
+    const socket = connectClient(url, {
+      auth: { token: userId },
+      transports: ['websocket'],
+      forceNew: true,
+      reconnection: false,
+    });
     clients.push(socket);
     await new Promise<void>((resolve, reject) => {
       socket.once('connect', () => resolve());
@@ -136,22 +161,49 @@ export async function startServer(options: Partial<RoomServiceOptions> = {}) {
     redis.disconnect();
   };
 
-  return { redis, gateway, io, rooms, matchmaking, store, timers, url, connect, close };
+  return {
+    redis,
+    gateway,
+    io,
+    rooms,
+    matchmaking,
+    store,
+    timers,
+    url,
+    connect,
+    close,
+  };
 }
 
-type AckResult = { ok: true; data: any } | { ok: false; error: { code: string; message: string } };
+type AckResult =
+  | { ok: true; data: any }
+  | { ok: false; error: { code: string; message: string } };
 
-export function ack(socket: Socket, event: string, payload?: unknown): Promise<AckResult> {
+export function ack(
+  socket: Socket,
+  event: string,
+  payload?: unknown,
+): Promise<AckResult> {
   return new Promise((resolve) => socket.emit(event, payload ?? {}, resolve));
 }
 
-export async function okAck(socket: Socket, event: string, payload?: unknown): Promise<any> {
+export async function okAck(
+  socket: Socket,
+  event: string,
+  payload?: unknown,
+): Promise<any> {
   const r = await ack(socket, event, payload);
-  if (!r.ok) throw new Error(`${event} failed: ${r.error.code} ${r.error.message}`);
+  if (!r.ok)
+    throw new Error(`${event} failed: ${r.error.code} ${r.error.message}`);
   return r.data;
 }
 
-export function waitFor<T = any>(socket: Socket, event: string, predicate: (data: T) => boolean = () => true, timeoutMs = 10_000): Promise<T> {
+export function waitFor<T = any>(
+  socket: Socket,
+  event: string,
+  predicate: (data: T) => boolean = () => true,
+  timeoutMs = 10_000,
+): Promise<T> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       socket.off(event, handler);

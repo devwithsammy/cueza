@@ -26,7 +26,10 @@ export const useNotifications = create<NotificationStore>((set, get) => ({
   unread: 0,
   activeRoomId: null,
   async load() {
-    const data = await api<{ notifications: AppNotification[]; unread: number }>('/api/social/notifications');
+    const data = await api<{
+      notifications: AppNotification[];
+      unread: number;
+    }>('/api/social/notifications');
     set({ items: data.notifications, unread: data.unread });
   },
   add(n) {

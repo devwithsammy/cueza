@@ -1,8 +1,8 @@
 'use client';
 
-import { create } from 'zustand';
-import type { Seat, ShotOutcome } from '@tamatsuki/engine';
 import { createPlayback, type Playback } from '@/game/animator';
+import type { Seat, ShotOutcome } from '@tamatsuki/engine';
+import { create } from 'zustand';
 import type { ChatMessage, Room, RoomResult, ShotEvent } from '../types';
 
 export interface Toast {
@@ -18,11 +18,21 @@ interface GameStore {
   playback: Playback | null;
   /** Authoritative state to show once the current animation finishes. */
   pendingRoom: Room | null;
-  opponentAim: { angle: number; power: number; cueBall?: { x: number; y: number }; at: number } | null;
+  opponentAim: {
+    angle: number;
+    power: number;
+    cueBall?: { x: number; y: number };
+    at: number;
+  } | null;
   chat: ChatMessage[];
   toasts: Toast[];
   botThinking: string | null;
-  result: { winnerSeat: Seat | null; reason: string; result: RoomResult | null; pending: boolean } | null;
+  result: {
+    winnerSeat: Seat | null;
+    reason: string;
+    result: RoomResult | null;
+    pending: boolean;
+  } | null;
   rematchRoomId: string | null;
   lastOutcome: ShotOutcome | null;
 
@@ -52,7 +62,19 @@ export const useGame = create<GameStore>((set, get) => ({
   lastOutcome: null,
 
   reset() {
-    set({ room: null, seq: 0, playback: null, pendingRoom: null, opponentAim: null, chat: [], toasts: [], botThinking: null, result: null, rematchRoomId: null, lastOutcome: null });
+    set({
+      room: null,
+      seq: 0,
+      playback: null,
+      pendingRoom: null,
+      opponentAim: null,
+      chat: [],
+      toasts: [],
+      botThinking: null,
+      result: null,
+      rematchRoomId: null,
+      lastOutcome: null,
+    });
   },
 
   setRoom(room, chat) {
@@ -69,7 +91,16 @@ export const useGame = create<GameStore>((set, get) => ({
       pendingRoom: null,
       rematchRoomId: room.rematchRoomId,
       ...(chat ? { chat } : {}),
-      ...(room.result && !get().result ? { result: { winnerSeat: room.result.winnerSeat, reason: room.result.reason, result: room.result, pending: false } } : {}),
+      ...(room.result && !get().result
+        ? {
+            result: {
+              winnerSeat: room.result.winnerSeat,
+              reason: room.result.reason,
+              result: room.result,
+              pending: false,
+            },
+          }
+        : {}),
     });
   },
 
@@ -78,10 +109,20 @@ export const useGame = create<GameStore>((set, get) => ({
     if (!room || event.roomId !== room.id) return 'stale';
     if (event.seq <= seq) return 'stale';
     if (event.seq > seq + 1) return 'gap';
-    const next: Room = { ...room, seq: event.seq, game: event.game, turnReadyAt: event.turnReadyAt };
+    const next: Room = {
+      ...room,
+      seq: event.seq,
+      game: event.game,
+      turnReadyAt: event.turnReadyAt,
+    };
     set({
       seq: event.seq,
-      playback: createPlayback(event.trajectory, event.ballIds, event.pocketed, performance.now()),
+      playback: createPlayback(
+        event.trajectory,
+        event.ballIds,
+        event.pocketed,
+        performance.now(),
+      ),
       pendingRoom: next,
       opponentAim: null,
       botThinking: null,

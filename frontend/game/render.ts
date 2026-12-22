@@ -3,7 +3,15 @@
  * React, sockets or rules. Coordinates passed in are table millimetres (the
  * same units as the physics engine); the renderer maps them to pixels.
  */
-import { BALL_RADIUS, CUSHIONS, HEAD_STRING_X, POCKETS, TABLE_HEIGHT, TABLE_WIDTH, type Ball } from '@tamatsuki/engine';
+import {
+  BALL_RADIUS,
+  CUSHIONS,
+  HEAD_STRING_X,
+  POCKETS,
+  TABLE_HEIGHT,
+  TABLE_WIDTH,
+  type Ball,
+} from '@tamatsuki/engine';
 
 export const RAIL = 150; // mm of wooden rail drawn around the cloth
 export const VIEW_W = TABLE_WIDTH + RAIL * 2;
@@ -19,7 +27,8 @@ const BALL_COLORS: Record<number, string> = {
   7: '#7a2a24',
   8: '#141414',
 };
-export const ballColor = (id: number) => (id === 0 ? '#f6f2e8' : BALL_COLORS[id > 8 ? id - 8 : id]);
+export const ballColor = (id: number) =>
+  id === 0 ? '#f6f2e8' : BALL_COLORS[id > 8 ? id - 8 : id];
 
 export interface Viewport {
   scale: number; // px per mm
@@ -28,7 +37,11 @@ export interface Viewport {
   height: number;
 }
 
-export function fitViewport(cssWidth: number, cssHeight: number, dpr: number): Viewport {
+export function fitViewport(
+  cssWidth: number,
+  cssHeight: number,
+  dpr: number,
+): Viewport {
   const scale = Math.min(cssWidth / VIEW_W, cssHeight / VIEW_H);
   return { scale, dpr, width: VIEW_W * scale, height: VIEW_H * scale };
 }
@@ -43,7 +56,13 @@ export interface AimGuide {
   power: number;
   showGuide: boolean;
   /** Ghost ball position and object-ball direction, when the line hits a ball. */
-  hit: { ghostX: number; ghostY: number; targetId: number; objAngle: number; cueAngle: number } | null;
+  hit: {
+    ghostX: number;
+    ghostY: number;
+    targetId: number;
+    objAngle: number;
+    cueAngle: number;
+  } | null;
   /** End of the line if it hits a cushion instead. */
   endX: number;
   endY: number;
@@ -57,7 +76,12 @@ export interface Scene {
   sinking: Map<number, { x: number; y: number; p: number }>;
   aim: AimGuide | null;
   /** Cue ball being placed with ball in hand */
-  placement: { x: number; y: number; valid: boolean; zone: 'kitchen' | 'anywhere' } | null;
+  placement: {
+    x: number;
+    y: number;
+    valid: boolean;
+    zone: 'kitchen' | 'anywhere';
+  } | null;
   highlightIds: Set<number>;
   cueVisible: boolean;
   cuePull: number; // 0..1 visual pull-back
@@ -73,7 +97,7 @@ function makeFeltPattern(ctx: CanvasRenderingContext2D) {
   g.fillRect(0, 0, 96, 96);
   // Subtle cloth grain: deterministic noise so it does not shimmer between frames
   let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 1400; i++) {
     const v = rnd();
     g.fillStyle = v > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.045)';
@@ -82,9 +106,20 @@ function makeFeltPattern(ctx: CanvasRenderingContext2D) {
   return ctx.createPattern(c, 'repeat');
 }
 
-export function drawScene(ctx: CanvasRenderingContext2D, vp: Viewport, scene: Scene) {
+export function drawScene(
+  ctx: CanvasRenderingContext2D,
+  vp: Viewport,
+  scene: Scene,
+) {
   const { scale, dpr } = vp;
-  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * scale * RAIL, dpr * scale * RAIL);
+  ctx.setTransform(
+    dpr * scale,
+    0,
+    0,
+    dpr * scale,
+    dpr * scale * RAIL,
+    dpr * scale * RAIL,
+  );
   ctx.clearRect(-RAIL, -RAIL, VIEW_W, VIEW_H);
 
   drawTable(ctx);
@@ -97,7 +132,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, vp: Viewport, scene: Sc
     if (b.id === 0 && scene.placement) continue;
     drawBall(ctx, b.id, b.x, b.y, 1, scene.highlightIds.has(b.id));
   }
-  for (const [id, s] of scene.sinking) drawBall(ctx, id, s.x, s.y, 1 - s.p * 0.55, false, 1 - s.p);
+  for (const [id, s] of scene.sinking)
+    drawBall(ctx, id, s.x, s.y, 1 - s.p * 0.55, false, 1 - s.p);
 
   if (scene.placement) {
     ctx.globalAlpha = scene.placement.valid ? 0.95 : 0.55;
@@ -105,18 +141,29 @@ export function drawScene(ctx: CanvasRenderingContext2D, vp: Viewport, scene: Sc
     drawBall(ctx, 0, scene.placement.x, scene.placement.y, 1, false);
     ctx.globalAlpha = 1;
     ctx.beginPath();
-    ctx.arc(scene.placement.x, scene.placement.y, BALL_RADIUS + 9, 0, Math.PI * 2);
-    ctx.strokeStyle = scene.placement.valid ? 'rgba(236,220,182,0.75)' : 'rgba(224,103,91,0.9)';
+    ctx.arc(
+      scene.placement.x,
+      scene.placement.y,
+      BALL_RADIUS + 9,
+      0,
+      Math.PI * 2,
+    );
+    ctx.strokeStyle = scene.placement.valid
+      ? 'rgba(236,220,182,0.75)'
+      : 'rgba(224,103,91,0.9)';
     ctx.lineWidth = 3;
     ctx.setLineDash([10, 8]);
     ctx.stroke();
     ctx.setLineDash([]);
   }
 
-  const cue = scene.placement ? { x: scene.placement.x, y: scene.placement.y } : scene.balls.find((b) => b.id === 0 && !b.pocketed);
+  const cue = scene.placement
+    ? { x: scene.placement.x, y: scene.placement.y }
+    : scene.balls.find((b) => b.id === 0 && !b.pocketed);
   if (scene.aim && cue) {
     if (scene.aim.showGuide) drawGuide(ctx, cue.x, cue.y, scene.aim);
-    if (scene.cueVisible) drawCue(ctx, cue.x, cue.y, scene.aim.angle, scene.cuePull);
+    if (scene.cueVisible)
+      drawCue(ctx, cue.x, cue.y, scene.aim.angle, scene.cuePull);
   }
 }
 
@@ -132,7 +179,14 @@ function drawTable(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = wood;
   ctx.fill();
   // Inner bevel line on the wood
-  roundRect(ctx, -RAIL + 18, -RAIL + 18, W + RAIL * 2 - 36, H + RAIL * 2 - 36, 54);
+  roundRect(
+    ctx,
+    -RAIL + 18,
+    -RAIL + 18,
+    W + RAIL * 2 - 36,
+    H + RAIL * 2 - 36,
+    54,
+  );
   ctx.strokeStyle = 'rgba(207,170,98,0.18)';
   ctx.lineWidth = 3;
   ctx.stroke();
@@ -145,7 +199,14 @@ function drawTable(ctx: CanvasRenderingContext2D) {
   if (!feltPattern) feltPattern = makeFeltPattern(ctx);
   ctx.fillStyle = feltPattern ?? '#146046';
   ctx.fillRect(0, 0, W, H);
-  const light = ctx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, W * 0.62);
+  const light = ctx.createRadialGradient(
+    W / 2,
+    H / 2,
+    50,
+    W / 2,
+    H / 2,
+    W * 0.62,
+  );
   light.addColorStop(0, 'rgba(255,255,255,0.07)');
   light.addColorStop(1, 'rgba(0,0,0,0.28)');
   ctx.fillStyle = light;
@@ -166,7 +227,10 @@ function drawTable(ctx: CanvasRenderingContext2D) {
   for (const p of POCKETS) {
     const r = p.id === 1 || p.id === 4 ? 58 : 66;
     const cx = p.id === 1 || p.id === 4 ? p.x : p.x + (p.x < 0 ? 18 : -18);
-    const cy = p.id === 1 || p.id === 4 ? p.y + (p.y < 0 ? 14 : -14) : p.y + (p.y < 0 ? 18 : -18);
+    const cy =
+      p.id === 1 || p.id === 4
+        ? p.y + (p.y < 0 ? 14 : -14)
+        : p.y + (p.y < 0 ? 18 : -18);
     const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
     g.addColorStop(0, '#000');
     g.addColorStop(0.75, '#050505');
@@ -204,7 +268,10 @@ function drawTable(ctx: CanvasRenderingContext2D) {
   ctx.fill();
 }
 
-function drawKitchen(ctx: CanvasRenderingContext2D, zone: 'kitchen' | 'anywhere') {
+function drawKitchen(
+  ctx: CanvasRenderingContext2D,
+  zone: 'kitchen' | 'anywhere',
+) {
   if (zone !== 'kitchen') return;
   ctx.fillStyle = 'rgba(236,220,182,0.05)';
   ctx.fillRect(0, 0, HEAD_STRING_X, TABLE_HEIGHT);
@@ -230,12 +297,28 @@ function diamond(ctx: CanvasRenderingContext2D, x: number, y: number) {
 
 function drawShadow(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.beginPath();
-  ctx.ellipse(x + 7, y + 9, BALL_RADIUS * 1.02, BALL_RADIUS * 0.9, 0, 0, Math.PI * 2);
+  ctx.ellipse(
+    x + 7,
+    y + 9,
+    BALL_RADIUS * 1.02,
+    BALL_RADIUS * 0.9,
+    0,
+    0,
+    Math.PI * 2,
+  );
   ctx.fillStyle = 'rgba(0,0,0,0.32)';
   ctx.fill();
 }
 
-export function drawBall(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, size = 1, highlight = false, alpha = 1) {
+export function drawBall(
+  ctx: CanvasRenderingContext2D,
+  id: number,
+  x: number,
+  y: number,
+  size = 1,
+  highlight = false,
+  alpha = 1,
+) {
   const r = BALL_RADIUS * size;
   ctx.save();
   ctx.globalAlpha *= alpha;
@@ -266,7 +349,14 @@ export function drawBall(ctx: CanvasRenderingContext2D, id: number, x: number, y
     ctx.fill();
   }
   // Shading and specular highlight
-  const shade = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.05);
+  const shade = ctx.createRadialGradient(
+    x - r * 0.35,
+    y - r * 0.4,
+    r * 0.1,
+    x,
+    y,
+    r * 1.05,
+  );
   shade.addColorStop(0, 'rgba(255,255,255,0.55)');
   shade.addColorStop(0.25, 'rgba(255,255,255,0.08)');
   shade.addColorStop(0.75, 'rgba(0,0,0,0.12)');
@@ -283,7 +373,12 @@ export function drawBall(ctx: CanvasRenderingContext2D, id: number, x: number, y
   }
 }
 
-function drawGuide(ctx: CanvasRenderingContext2D, cx: number, cy: number, aim: AimGuide) {
+function drawGuide(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  aim: AimGuide,
+) {
   const dx = Math.cos(aim.angle);
   const dy = Math.sin(aim.angle);
   const sx = cx + dx * (BALL_RADIUS + 4);
@@ -301,7 +396,9 @@ function drawGuide(ctx: CanvasRenderingContext2D, cx: number, cy: number, aim: A
   if (aim.hit) {
     ctx.beginPath();
     ctx.arc(aim.hit.ghostX, aim.hit.ghostY, BALL_RADIUS, 0, Math.PI * 2);
-    ctx.strokeStyle = aim.legal ? 'rgba(255,255,255,0.75)' : 'rgba(224,103,91,0.9)';
+    ctx.strokeStyle = aim.legal
+      ? 'rgba(255,255,255,0.75)'
+      : 'rgba(224,103,91,0.9)';
     ctx.lineWidth = 3;
     ctx.stroke();
     if (aim.legal) {
@@ -312,13 +409,19 @@ function drawGuide(ctx: CanvasRenderingContext2D, cx: number, cy: number, aim: A
       const ox = aim.hit.ghostX + Math.cos(aim.hit.objAngle) * BALL_RADIUS * 2;
       const oy = aim.hit.ghostY + Math.sin(aim.hit.objAngle) * BALL_RADIUS * 2;
       ctx.moveTo(ox, oy);
-      ctx.lineTo(ox + Math.cos(aim.hit.objAngle) * len, oy + Math.sin(aim.hit.objAngle) * len);
+      ctx.lineTo(
+        ox + Math.cos(aim.hit.objAngle) * len,
+        oy + Math.sin(aim.hit.objAngle) * len,
+      );
       ctx.stroke();
       // Cue ball tangent path
       ctx.strokeStyle = 'rgba(255,255,255,0.35)';
       ctx.beginPath();
       ctx.moveTo(aim.hit.ghostX, aim.hit.ghostY);
-      ctx.lineTo(aim.hit.ghostX + Math.cos(aim.hit.cueAngle) * len * 0.6, aim.hit.ghostY + Math.sin(aim.hit.cueAngle) * len * 0.6);
+      ctx.lineTo(
+        aim.hit.ghostX + Math.cos(aim.hit.cueAngle) * len * 0.6,
+        aim.hit.ghostY + Math.sin(aim.hit.cueAngle) * len * 0.6,
+      );
       ctx.stroke();
     } else {
       ctx.strokeStyle = 'rgba(224,103,91,0.9)';
@@ -332,7 +435,13 @@ function drawGuide(ctx: CanvasRenderingContext2D, cx: number, cy: number, aim: A
   }
 }
 
-function drawCue(ctx: CanvasRenderingContext2D, cx: number, cy: number, angle: number, pull: number) {
+function drawCue(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  angle: number,
+  pull: number,
+) {
   const gap = BALL_RADIUS + 14 + pull * 260;
   const length = 1450;
   const dx = Math.cos(angle);
@@ -373,7 +482,14 @@ function drawCue(ctx: CanvasRenderingContext2D, cx: number, cy: number, angle: n
   ctx.restore();
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);

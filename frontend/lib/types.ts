@@ -1,4 +1,11 @@
-import type { BallGroup, GameState, Seat, ShotInput, ShotOutcome, Trajectory } from '@tamatsuki/engine';
+import type {
+  BallGroup,
+  GameState,
+  Seat,
+  ShotInput,
+  ShotOutcome,
+  Trajectory,
+} from '@tamatsuki/engine';
 
 export interface User {
   id: string;
@@ -40,7 +47,14 @@ export interface PlayerSettings {
   allowInvites: 'everyone' | 'friends' | 'nobody';
 }
 
-export type RoomStatus = 'WAITING' | 'MATCHED' | 'READY' | 'PLAYING' | 'COMPLETED' | 'CANCELLED' | 'ABANDONED';
+export type RoomStatus =
+  | 'WAITING'
+  | 'MATCHED'
+  | 'READY'
+  | 'PLAYING'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'ABANDONED';
 
 export interface RoomPlayer {
   seat: Seat;
@@ -96,7 +110,11 @@ export interface Room {
   rematchVotes: string[];
   rematchRoomId: string | null;
   result: RoomResult | null;
-  stats: { shots: [number, number]; pocketed: [number, number]; fouls: [number, number] };
+  stats: {
+    shots: [number, number];
+    pocketed: [number, number];
+    fouls: [number, number];
+  };
 }
 
 export interface ShotEvent {

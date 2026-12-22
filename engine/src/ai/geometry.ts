@@ -8,8 +8,20 @@
  * speed needed for the object ball to reach the pocket.
  */
 import { legalTargets, type GameState, type Seat } from '../eightball';
-import { rollDistance, speedForDistance, MAX_CUE_SPEED, powerForSpeed } from '../physics';
-import { BALL_DIAMETER, BALL_RADIUS, POCKETS, TABLE_HEIGHT, TABLE_WIDTH, type Pocket } from '../table';
+import {
+  MAX_CUE_SPEED,
+  powerForSpeed,
+  rollDistance,
+  speedForDistance,
+} from '../physics';
+import {
+  BALL_DIAMETER,
+  BALL_RADIUS,
+  POCKETS,
+  TABLE_HEIGHT,
+  TABLE_WIDTH,
+  type Pocket,
+} from '../table';
 import type { Ball, BallId } from '../types';
 
 export interface CandidateShot {
@@ -53,7 +65,12 @@ export function pathClear(
 }
 
 /** Cue speed needed so that, after travelling `cueTravel`, a cut of `cut` sends the object ball `objectTravel`. */
-export function requiredCueSpeed(cueTravel: number, objectTravel: number, cut: number, margin = 350): number {
+export function requiredCueSpeed(
+  cueTravel: number,
+  objectTravel: number,
+  cut: number,
+  margin = 350,
+): number {
   const objectSpeed = speedForDistance(objectTravel + margin);
   const transfer = Math.max(0.12, Math.cos(cut)) * 0.975;
   const atContact = objectSpeed / transfer;
@@ -71,7 +88,12 @@ function pocketEntryOk(pocket: Pocket, fromX: number, fromY: number): boolean {
 }
 
 /** All direct (no cushion) pocketing shots for the given cue position. */
-export function directShots(state: GameState, seat: Seat, cueX: number, cueY: number): CandidateShot[] {
+export function directShots(
+  state: GameState,
+  seat: Seat,
+  cueX: number,
+  cueY: number,
+): CandidateShot[] {
   const shots: CandidateShot[] = [];
   const balls = state.balls;
   for (const id of legalTargets(state, seat)) {
@@ -86,7 +108,12 @@ export function directShots(state: GameState, seat: Seat, cueX: number, cueY: nu
       const uy = oy / objDist;
       const gx = target.x - ux * BALL_DIAMETER;
       const gy = target.y - uy * BALL_DIAMETER;
-      if (gx < BALL_RADIUS || gx > TABLE_WIDTH - BALL_RADIUS || gy < BALL_RADIUS || gy > TABLE_HEIGHT - BALL_RADIUS) {
+      if (
+        gx < BALL_RADIUS ||
+        gx > TABLE_WIDTH - BALL_RADIUS ||
+        gy < BALL_RADIUS ||
+        gy > TABLE_HEIGHT - BALL_RADIUS
+      ) {
         // Ghost ball would be inside a cushion: only reachable on very thin cuts; skip.
         continue;
       }
@@ -97,7 +124,10 @@ export function directShots(state: GameState, seat: Seat, cueX: number, cueY: nu
       const cosCut = (cx * ux + cy * uy) / cueDist;
       if (cosCut < 0.2) continue; // cuts beyond ~78° are not makeable
       const cut = Math.acos(Math.min(1, cosCut));
-      if (!pathClear(balls, target.x, target.y, pocket.aimX, pocket.aimY, [0, id])) continue;
+      if (
+        !pathClear(balls, target.x, target.y, pocket.aimX, pocket.aimY, [0, id])
+      )
+        continue;
       if (!pathClear(balls, cueX, cueY, gx, gy, [0, id])) continue;
       const speed = requiredCueSpeed(cueDist, objDist, cut);
       if (speed > MAX_CUE_SPEED) continue;
@@ -121,15 +151,30 @@ export function directShots(state: GameState, seat: Seat, cueX: number, cueY: nu
  * Heuristic make-probability for a perfect stroke: thin cuts and long
  * distances magnify small aiming errors; side pockets are less forgiving.
  */
-export function directQuality(cut: number, cueDist: number, objDist: number, pocket: Pocket): number {
+export function directQuality(
+  cut: number,
+  cueDist: number,
+  objDist: number,
+  pocket: Pocket,
+): number {
   const cutTerm = Math.pow(Math.cos(cut), 1.6);
-  const distTerm = 1 / (1 + (cueDist / 2200) ** 2 + (objDist / 1600) ** 2 + (cueDist * objDist) / 4.5e6);
+  const distTerm =
+    1 /
+    (1 +
+      (cueDist / 2200) ** 2 +
+      (objDist / 1600) ** 2 +
+      (cueDist * objDist) / 4.5e6);
   const pocketTerm = pocket.id === 1 || pocket.id === 4 ? 0.85 : 1;
   return Math.max(0, Math.min(1, cutTerm * distTerm * pocketTerm));
 }
 
 /** One-cushion bank shots, found by mirroring the pocket across each rail. */
-export function bankShots(state: GameState, seat: Seat, cueX: number, cueY: number): CandidateShot[] {
+export function bankShots(
+  state: GameState,
+  seat: Seat,
+  cueX: number,
+  cueY: number,
+): CandidateShot[] {
   const shots: CandidateShot[] = [];
   const balls = state.balls;
   const r = BALL_RADIUS;
@@ -148,12 +193,16 @@ export function bankShots(state: GameState, seat: Seat, cueX: number, cueY: numb
         const dx = mx - target.x;
         const dy = my - target.y;
         // Where does the line from the target to the mirrored pocket cross the rail?
-        const t = rail.axis === 'x' ? (rail.at - target.x) / dx : (rail.at - target.y) / dy;
+        const t =
+          rail.axis === 'x'
+            ? (rail.at - target.x) / dx
+            : (rail.at - target.y) / dy;
         if (!Number.isFinite(t) || t <= 0.05 || t >= 0.95) continue;
         const hx = target.x + dx * t;
         const hy = target.y + dy * t;
         // The bank point must be on solid cushion, not in a pocket opening.
-        if (POCKETS.some((p) => Math.hypot(p.aimX - hx, p.aimY - hy) < 180)) continue;
+        if (POCKETS.some((p) => Math.hypot(p.aimX - hx, p.aimY - hy) < 180))
+          continue;
         const objDist = Math.hypot(dx, dy);
         const ux = dx / objDist;
         const uy = dy / objDist;
@@ -166,7 +215,8 @@ export function bankShots(state: GameState, seat: Seat, cueX: number, cueY: numb
         if (cosCut < 0.45) continue;
         const cut = Math.acos(Math.min(1, cosCut));
         if (!pathClear(balls, target.x, target.y, hx, hy, [0, id])) continue;
-        if (!pathClear(balls, hx, hy, pocket.aimX, pocket.aimY, [0, id])) continue;
+        if (!pathClear(balls, hx, hy, pocket.aimX, pocket.aimY, [0, id]))
+          continue;
         if (!pathClear(balls, cueX, cueY, gx, gy, [0, id])) continue;
         // Cushions take energy: ask for extra distance.
         const speed = requiredCueSpeed(cueDist, objDist * 1.45, cut, 450);
@@ -178,7 +228,8 @@ export function bankShots(state: GameState, seat: Seat, cueX: number, cueY: numb
           angle: Math.atan2(cy, cx),
           power: powerForSpeed(speed),
           cut,
-          quality: directQuality(cut, cueDist, objDist, POCKETS[pocket.id]) * 0.45,
+          quality:
+            directQuality(cut, cueDist, objDist, POCKETS[pocket.id]) * 0.45,
           cueX,
           cueY,
         });
@@ -192,7 +243,11 @@ export function bankShots(state: GameState, seat: Seat, cueX: number, cueY: numb
  * Candidate cue-ball placements when the bot has ball in hand: just behind
  * the ghost ball of the easiest shots, plus a few general positions.
  */
-export function placementCandidates(state: GameState, seat: Seat, isValid: (x: number, y: number) => boolean) {
+export function placementCandidates(
+  state: GameState,
+  seat: Seat,
+  isValid: (x: number, y: number) => boolean,
+) {
   const spots: { x: number; y: number }[] = [];
   const balls = state.balls;
   for (const id of legalTargets(state, seat)) {

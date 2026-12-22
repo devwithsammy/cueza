@@ -1,14 +1,22 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { Avatar, Empty, ErrorText, PageHeader, RankBadge, Spinner, timeAgo } from '@/components/ui/bits';
+import {
+  Avatar,
+  Empty,
+  ErrorText,
+  PageHeader,
+  RankBadge,
+  Spinner,
+  timeAgo,
+} from '@/components/ui/bits';
 import { errorMessage } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
 import { request } from '@/lib/socket';
 import type { Room, RoomPlayer } from '@/lib/types';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState } from 'react';
 
 interface PublicRoom {
   id: string;
@@ -30,12 +38,20 @@ export default function RoomsPage() {
 function Rooms() {
   const router = useRouter();
   const params = useSearchParams();
-  const { data, loading, error: loadError, reload } = useApi<{ rooms: PublicRoom[] }>('/api/rooms/public', 4000);
+  const {
+    data,
+    loading,
+    error: loadError,
+    reload,
+  } = useApi<{ rooms: PublicRoom[] }>('/api/rooms/public', 4000);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const autoJoined = useRef(false);
 
-  const go = async (key: string, fn: () => Promise<{ room: Room; reconnectToken: string }>) => {
+  const go = async (
+    key: string,
+    fn: () => Promise<{ room: Room; reconnectToken: string }>,
+  ) => {
     setBusy(key);
     setError('');
     try {
@@ -66,7 +82,15 @@ function Rooms() {
         actions={
           <>
             <ButtonLink href="/rooms/private">Private room</ButtonLink>
-            <Button variant="primary" loading={busy === 'create'} onClick={() => go('create', () => request('room:create', { visibility: 'public' }))}>
+            <Button
+              variant="primary"
+              loading={busy === 'create'}
+              onClick={() =>
+                go('create', () =>
+                  request('room:create', { visibility: 'public' }),
+                )
+              }
+            >
               Create public room
             </Button>
           </>
@@ -75,12 +99,21 @@ function Rooms() {
       <ErrorText>{error || loadError}</ErrorText>
       <div className="panel mt-4 overflow-hidden">
         {loading && !data ? (
-          <div className="p-6"><Spinner /></div>
+          <div className="p-6">
+            <Spinner />
+          </div>
         ) : data?.rooms.length ? (
           <ul className="divide-y divide-ink-800">
             {data.rooms.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
-                <Avatar src={r.host.avatar} name={r.host.displayName} size={40} />
+              <li
+                key={r.id}
+                className="flex flex-wrap items-center gap-4 px-5 py-4"
+              >
+                <Avatar
+                  src={r.host.avatar}
+                  name={r.host.displayName}
+                  size={40}
+                />
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold">{r.host.displayName}</div>
                   <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-400">
@@ -91,14 +124,24 @@ function Rooms() {
                     <span>· opened {timeAgo(r.createdAt)}</span>
                   </div>
                 </div>
-                <Button variant="felt" loading={busy === r.id} onClick={() => go(r.id, () => request('room:join', { roomId: r.id }))}>
+                <Button
+                  variant="felt"
+                  loading={busy === r.id}
+                  onClick={() =>
+                    go(r.id, () => request('room:join', { roomId: r.id }))
+                  }
+                >
                   Join
                 </Button>
               </li>
             ))}
           </ul>
         ) : (
-          <div className="p-6"><Empty title="No open rooms">Be the first: create a public room and others can join you.</Empty></div>
+          <div className="p-6">
+            <Empty title="No open rooms">
+              Be the first: create a public room and others can join you.
+            </Empty>
+          </div>
         )}
       </div>
     </div>

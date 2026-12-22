@@ -18,12 +18,32 @@
 import { isValidPlacement, type GameState, type Seat } from '../eightball';
 import type { Rng } from '../rng';
 import type { ShotInput } from '../types';
-import { breakShot, contactShots, safetyCandidates, toShotInput } from './common';
-import { evaluateShot, perturb, positionValue, withCueAt, type ScoreWeights } from './evaluate';
-import { directShots, placementCandidates, type CandidateShot } from './geometry';
+import {
+  breakShot,
+  contactShots,
+  safetyCandidates,
+  toShotInput,
+} from './common';
+import {
+  evaluateShot,
+  perturb,
+  positionValue,
+  withCueAt,
+  type ScoreWeights,
+} from './evaluate';
+import {
+  directShots,
+  placementCandidates,
+  type CandidateShot,
+} from './geometry';
 
 export type ComputerDifficulty = 'easy' | 'medium' | 'hard' | 'expert';
-export const COMPUTER_DIFFICULTIES: ComputerDifficulty[] = ['easy', 'medium', 'hard', 'expert'];
+export const COMPUTER_DIFFICULTIES: ComputerDifficulty[] = [
+  'easy',
+  'medium',
+  'hard',
+  'expert',
+];
 
 interface Profile {
   aimSigma: number;
@@ -109,11 +129,20 @@ export interface BotDecision {
   reasoning: string;
 }
 
-export function chooseComputerShot(state: GameState, seat: Seat, difficulty: ComputerDifficulty, rng: Rng): BotDecision {
+export function chooseComputerShot(
+  state: GameState,
+  seat: Seat,
+  difficulty: ComputerDifficulty,
+  rng: Rng,
+): BotDecision {
   const p = PROFILES[difficulty];
   if (state.isBreak) {
     const planned = breakShot(p.breakPower, (rng.next() - 0.5) * 200);
-    return { planned, shot: perturb(planned, p.aimSigma / 2, p.powerSigma / 2, rng), reasoning: 'Break' };
+    return {
+      planned,
+      shot: perturb(planned, p.aimSigma / 2, p.powerSigma / 2, rng),
+      reasoning: 'Break',
+    };
   }
 
   let cueBall: { x: number; y: number } | undefined;
@@ -129,26 +158,68 @@ export function chooseComputerShot(state: GameState, seat: Seat, difficulty: Com
   let reasoning: string;
   if (pots.length > 0 && (pots[0].quality > 0.18 || !p.safety)) {
     if (p.verifyTop === 0) {
-      const pick = pots[Math.min(pots.length - 1, rng.int(Math.min(p.pickFromTop, pots.length)))];
-      planned = toShotInput(withSpeed(pick, p.speedVariants[0]), { side: 0, top: 0 }, cueBall);
+      const pick =
+        pots[
+          Math.min(
+            pots.length - 1,
+            rng.int(Math.min(p.pickFromTop, pots.length)),
+          )
+        ];
+      planned = toShotInput(
+        withSpeed(pick, p.speedVariants[0]),
+        { side: 0, top: 0 },
+        cueBall,
+      );
       reasoning = `Pot the ${pick.targetId}`;
     } else {
-      const best = bestByPhysics(state, seat, pots.slice(0, p.verifyTop), p, rng, cueBall);
+      const best = bestByPhysics(
+        state,
+        seat,
+        pots.slice(0, p.verifyTop),
+        p,
+        rng,
+        cueBall,
+      );
       planned = best.shot;
       reasoning = `Pot the ${best.candidate.targetId}${best.candidate.kind === 'direct' ? '' : ' (bank)'}`;
     }
-  } else if (p.safety && (pots.length > 0 || safetyCandidates(working, seat, cue.x, cue.y).length > 0 || contactShots(working, seat, cue.x, cue.y).length > 0)) {
-    const options = [...pots.slice(0, 3), ...safetyCandidates(working, seat, cue.x, cue.y)];
-    const fallback = options.length ? options : contactShots(working, seat, cue.x, cue.y);
-    const best = bestByPhysics(state, seat, fallback, { ...p, speedVariants: [1], spinVariants: [{ side: 0, top: 0 }] }, rng, cueBall);
+  } else if (
+    p.safety &&
+    (pots.length > 0 ||
+      safetyCandidates(working, seat, cue.x, cue.y).length > 0 ||
+      contactShots(working, seat, cue.x, cue.y).length > 0)
+  ) {
+    const options = [
+      ...pots.slice(0, 3),
+      ...safetyCandidates(working, seat, cue.x, cue.y),
+    ];
+    const fallback = options.length
+      ? options
+      : contactShots(working, seat, cue.x, cue.y);
+    const best = bestByPhysics(
+      state,
+      seat,
+      fallback,
+      { ...p, speedVariants: [1], spinVariants: [{ side: 0, top: 0 }] },
+      rng,
+      cueBall,
+    );
     planned = best.shot;
-    reasoning = best.candidate.kind === 'safety' ? 'Play safe' : `Pot the ${best.candidate.targetId}`;
+    reasoning =
+      best.candidate.kind === 'safety'
+        ? 'Play safe'
+        : `Pot the ${best.candidate.targetId}`;
   } else {
     const contacts = contactShots(working, seat, cue.x, cue.y);
     const pick = contacts.length ? contacts[rng.int(contacts.length)] : null;
     planned = pick
       ? toShotInput(pick, { side: 0, top: 0 }, cueBall)
-      : { angle: rng.next() * Math.PI * 2, power: 0.5, spin: { side: 0, top: 0 }, ...(cueBall ? { cueBall } : {}) };
+      : {
+          angle: rng.next() * Math.PI * 2,
+          power: 0.5,
+          spin: { side: 0, top: 0 },
+          ...(cueBall ? { cueBall } : {}),
+        };
     reasoning = 'Nothing on: just hit a ball';
   }
 
@@ -169,7 +240,11 @@ function bestByPhysics(
   rng: Rng,
   cueBall?: { x: number; y: number },
 ) {
-  let best: { shot: ShotInput; score: number; candidate: CandidateShot } | null = null;
+  let best: {
+    shot: ShotInput;
+    score: number;
+    candidate: CandidateShot;
+  } | null = null;
   for (const c of candidates) {
     for (const factor of p.speedVariants) {
       for (const spin of p.spinVariants) {
@@ -177,7 +252,8 @@ function bestByPhysics(
         let total = 0;
         const n = Math.max(1, p.samples);
         for (let i = 0; i < n; i++) {
-          const trial = i === 0 ? shot : perturb(shot, p.aimSigma, p.powerSigma, rng);
+          const trial =
+            i === 0 ? shot : perturb(shot, p.aimSigma, p.powerSigma, rng);
           if (cueBall) trial.cueBall = cueBall;
           total += evaluateShot(state, seat, trial, p.weights);
         }
@@ -187,22 +263,35 @@ function bestByPhysics(
     }
   }
   if (!best) {
-    if (candidates.length === 0) throw new Error('bestByPhysics needs at least one candidate');
+    if (candidates.length === 0)
+      throw new Error('bestByPhysics needs at least one candidate');
     const c = candidates[0];
-    return { shot: toShotInput(c, { side: 0, top: 0 }, cueBall), score: 0, candidate: c };
+    return {
+      shot: toShotInput(c, { side: 0, top: 0 }, cueBall),
+      score: 0,
+      candidate: c,
+    };
   }
   return best;
 }
 
-function choosePlacement(state: GameState, seat: Seat, p: Profile): { x: number; y: number } {
+function choosePlacement(
+  state: GameState,
+  seat: Seat,
+  p: Profile,
+): { x: number; y: number } {
   const zone = state.ballInHand!;
-  const valid = (x: number, y: number) => isValidPlacement(state.balls, { x, y }, zone);
+  const valid = (x: number, y: number) =>
+    isValidPlacement(state.balls, { x, y }, zone);
   const spots = placementCandidates(state, seat, valid);
   let best = spots[0] ?? findAnyValidSpot(valid);
   let bestScore = -Infinity;
   const limit = p.verifyTop === 0 ? 12 : spots.length;
   for (const s of spots.slice(0, limit)) {
-    const score = positionValue({ ...withCueAt(state, s.x, s.y), ballInHand: null }, seat);
+    const score = positionValue(
+      { ...withCueAt(state, s.x, s.y), ballInHand: null },
+      seat,
+    );
     if (score > bestScore) {
       bestScore = score;
       best = s;
@@ -211,7 +300,10 @@ function choosePlacement(state: GameState, seat: Seat, p: Profile): { x: number;
   return best;
 }
 
-export function findAnyValidSpot(valid: (x: number, y: number) => boolean): { x: number; y: number } {
+export function findAnyValidSpot(valid: (x: number, y: number) => boolean): {
+  x: number;
+  y: number;
+} {
   for (let x = 300; x < 2400; x += 60) {
     for (let y = 200; y < 1100; y += 60) {
       if (valid(x, y)) return { x, y };

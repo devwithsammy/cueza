@@ -10,7 +10,14 @@ import type { BotDifficulty, GameState, Seat } from '@tamatsuki/engine';
  *
  * READY is a short transitional state while the match record is created.
  */
-export type RoomStatus = 'WAITING' | 'MATCHED' | 'READY' | 'PLAYING' | 'COMPLETED' | 'CANCELLED' | 'ABANDONED';
+export type RoomStatus =
+  | 'WAITING'
+  | 'MATCHED'
+  | 'READY'
+  | 'PLAYING'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'ABANDONED';
 export type RoomVisibility = 'public' | 'private' | 'matchmaking' | 'solo';
 export type GameMode = 'online' | 'computer' | 'ai';
 export type SeatKind = 'human' | 'computer' | 'ai';
@@ -85,7 +92,11 @@ export interface Room {
   rematchVotes: string[];
   rematchRoomId: string | null;
   result: RoomResult | null;
-  stats: { shots: [number, number]; pocketed: [number, number]; fouls: [number, number] };
+  stats: {
+    shots: [number, number];
+    pocketed: [number, number];
+    fouls: [number, number];
+  };
   /** Shot-clock expiries in a row per seat; three in a row forfeits (AFK protection). */
   consecutiveTimeouts: [number, number];
 }
@@ -117,7 +128,12 @@ export interface MatchGateway {
   createMatch(room: Room): Promise<MatchStartInfo>;
   /** Must be idempotent: calling it twice for the same room returns the first result. */
   finalize(input: FinalizeInput): Promise<RoomResult>;
-  flag(userId: string | null, roomId: string, type: string, details: Record<string, unknown>): Promise<void>;
+  flag(
+    userId: string | null,
+    roomId: string,
+    type: string,
+    details: Record<string, unknown>,
+  ): Promise<void>;
   isBlocked(a: string, b: string): Promise<boolean>;
   areFriends(a: string, b: string): Promise<boolean>;
 }

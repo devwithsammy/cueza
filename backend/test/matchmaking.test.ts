@@ -29,7 +29,11 @@ describe('matchmaking (Redis integration)', () => {
 
   it('does not pair players outside the window until the window has grown', async () => {
     const pairs: [string, string][] = [];
-    const mm = new MatchmakingService(redis, async (a, b) => void pairs.push([a, b]), { base: 50, growthPerSecond: 1000, max: 600 });
+    const mm = new MatchmakingService(
+      redis,
+      async (a, b) => void pairs.push([a, b]),
+      { base: 50, growthPerSecond: 1000, max: 600 },
+    );
     await mm.join('low', 1000, 'ranked');
     await mm.join('high', 1400, 'ranked');
     expect(pairs).toHaveLength(0);
@@ -42,8 +46,12 @@ describe('matchmaking (Redis integration)', () => {
     const pairs: [string, string][] = [];
     const mm = service(pairs);
     await mm.join('solo', 1000, 'ranked');
-    await expect(mm.join('solo', 1000, 'ranked')).rejects.toThrow(/already searching/);
-    await expect(mm.join('solo', 1000, 'casual')).rejects.toThrow(/already searching/);
+    await expect(mm.join('solo', 1000, 'ranked')).rejects.toThrow(
+      /already searching/,
+    );
+    await expect(mm.join('solo', 1000, 'casual')).rejects.toThrow(
+      /already searching/,
+    );
     await mm.sweep();
     expect(pairs).toHaveLength(0);
   });
@@ -61,7 +69,11 @@ describe('matchmaking (Redis integration)', () => {
     const instanceA = service(pairs);
     const instanceB = service(pairs);
     const players = Array.from({ length: 40 }, (_, i) => `p${i}`);
-    await Promise.all(players.map((p, i) => (i % 2 ? instanceA : instanceB).join(p, 1000 + (i % 5) * 10, 'ranked')));
+    await Promise.all(
+      players.map((p, i) =>
+        (i % 2 ? instanceA : instanceB).join(p, 1000 + (i % 5) * 10, 'ranked'),
+      ),
+    );
     await Promise.all([instanceA.sweep(), instanceB.sweep()]);
     const seen = players.flatMap(() => []);
     for (const [a, b] of pairs) {

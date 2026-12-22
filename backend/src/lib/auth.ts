@@ -18,7 +18,8 @@ export function authMiddleware(redis: Redis) {
     if (!header?.startsWith('Bearer ')) return null;
     try {
       const claims = verifyAccessToken(header.slice(7));
-      if (await redis.sismember(SUSPENDED_SET, claims.sub)) throw forbidden('Your account is suspended.');
+      if (await redis.sismember(SUSPENDED_SET, claims.sub))
+        throw forbidden('Your account is suspended.');
       return claims;
     } catch (error) {
       if (error instanceof Error && 'status' in error) throw error;

@@ -8,9 +8,20 @@ export interface Playback {
   durationMs: number;
 }
 
-export function createPlayback(trajectory: Trajectory, ballIds: number[], pocketed: { ballId: number; pocketId: number }[], now: number): Playback {
+export function createPlayback(
+  trajectory: Trajectory,
+  ballIds: number[],
+  pocketed: { ballId: number; pocketId: number }[],
+  now: number,
+): Playback {
   const durationMs = ((trajectory.frames.length - 1) / trajectory.fps) * 1000;
-  return { trajectory, ballIds, pockets: new Map(pocketed.map((p) => [p.ballId, p.pocketId])), startedAt: now, durationMs };
+  return {
+    trajectory,
+    ballIds,
+    pockets: new Map(pocketed.map((p) => [p.ballId, p.pocketId])),
+    startedAt: now,
+    durationMs,
+  };
 }
 
 const SINK_MS = 260;
@@ -42,7 +53,11 @@ export function sample(pb: Playback, now: number) {
       if (sinceMs >= 0 && sinceMs < SINK_MS && goneAt > 0) {
         const last = frames[goneAt - 1];
         const p = sinceMs / SINK_MS;
-        sinking.set(id, { x: last[n * 2] / 10 + (pocket.x - last[n * 2] / 10) * p, y: last[n * 2 + 1] / 10 + (pocket.y - last[n * 2 + 1] / 10) * p, p });
+        sinking.set(id, {
+          x: last[n * 2] / 10 + (pocket.x - last[n * 2] / 10) * p,
+          y: last[n * 2 + 1] / 10 + (pocket.y - last[n * 2 + 1] / 10) * p,
+          p,
+        });
       }
       balls.push({ id, x: 0, y: 0, pocketed: true });
       return;

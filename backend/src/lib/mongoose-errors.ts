@@ -18,8 +18,15 @@ interface DbErrorBody {
  * Routes that expect an error (e.g. a duplicate key they treat as "already done")
  * should still catch it themselves.
  */
-export const mongooseErrorHandler: ErrorRequestHandler = (exception, req, res, next) => {
-  const isDriverError = exception instanceof MongoServerError || exception instanceof MongoBulkWriteError;
+export const mongooseErrorHandler: ErrorRequestHandler = (
+  exception,
+  req,
+  res,
+  next,
+) => {
+  const isDriverError =
+    exception instanceof MongoServerError ||
+    exception instanceof MongoBulkWriteError;
   if (!isDriverError && !(exception instanceof MongooseError)) {
     next(exception);
     return;
@@ -30,13 +37,18 @@ export const mongooseErrorHandler: ErrorRequestHandler = (exception, req, res, n
   let message = 'Database error';
 
   // Duplicate key (also raised by insertMany/bulkWrite)
-  const driver = exception as { code?: unknown; keyValue?: Record<string, unknown> };
+  const driver = exception as {
+    code?: unknown;
+    keyValue?: Record<string, unknown>;
+  };
   if (driver.code === 11000) {
     status = 409;
     code = 'DUPLICATE_KEY';
     const keyValue = driver.keyValue ?? {};
     const field = Object.keys(keyValue)[0];
-    message = field ? `'${String(keyValue[field])}' for '${field}' already exists` : 'That record already exists';
+    message = field
+      ? `'${String(keyValue[field])}' for '${field}' already exists`
+      : 'That record already exists';
   }
 
   // Invalid ObjectId (or any other value that cannot be cast to the schema type)
@@ -55,9 +67,16 @@ export const mongooseErrorHandler: ErrorRequestHandler = (exception, req, res, n
       .join(', ');
   }
 
-  if (status >= 500) req.log?.error({ err: exception }, `MongoDB error: ${message}`);
+  if (status >= 500)
+    req.log?.error({ err: exception }, `MongoDB error: ${message}`);
   else req.log?.warn({ err: exception }, `MongoDB error: ${message}`);
 
-  const body: DbErrorBody = { statusCode: status, timestamp: new Date().toISOString(), path: req.originalUrl, message, code };
+  const body: DbErrorBody = {
+    statusCode: status,
+    timestamp: new Date().toISOString(),
+    path: req.originalUrl,
+    message,
+    code,
+  };
   res.status(status).json(body);
 };

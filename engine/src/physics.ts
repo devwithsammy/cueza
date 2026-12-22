@@ -43,7 +43,12 @@ import {
   TABLE_WIDTH,
   type Segment,
 } from './table';
-import type { Ball, ShotInput, SimulationEvents, SimulationResult } from './types';
+import type {
+  Ball,
+  ShotInput,
+  SimulationEvents,
+  SimulationResult,
+} from './types';
 
 export const MAX_CUE_SPEED = 9000; // mm/s; a hard break on a real table is ~9–11 m/s
 export const MIN_CUE_SPEED = 150;
@@ -86,7 +91,10 @@ export function speedForPower(power: number): number {
 /** Inverse of speedForPower, used by the bots. */
 export function powerForSpeed(speed: number): number {
   const s = Math.min(MAX_CUE_SPEED, Math.max(MIN_CUE_SPEED, speed));
-  return Math.pow((s - MIN_CUE_SPEED) / (MAX_CUE_SPEED - MIN_CUE_SPEED), 1 / 1.35);
+  return Math.pow(
+    (s - MIN_CUE_SPEED) / (MAX_CUE_SPEED - MIN_CUE_SPEED),
+    1 / 1.35,
+  );
 }
 
 /**
@@ -116,7 +124,11 @@ export function speedForDistance(distance: number): number {
   return hi;
 }
 
-function closestPointOnSegment(s: Segment, px: number, py: number): [number, number] {
+function closestPointOnSegment(
+  s: Segment,
+  px: number,
+  py: number,
+): [number, number] {
   const dx = s.bx - s.ax;
   const dy = s.by - s.ay;
   const len2 = dx * dx + dy * dy;
@@ -221,11 +233,17 @@ export function simulateShot(
     }
     if (sideSpin !== 0) {
       const decay = dt / SIDE_LIFETIME;
-      sideSpin = sideSpin > 0 ? Math.max(0, sideSpin - decay) : Math.min(0, sideSpin + decay);
+      sideSpin =
+        sideSpin > 0
+          ? Math.max(0, sideSpin - decay)
+          : Math.min(0, sideSpin + decay);
     }
     if (pendingSpin !== 0 && active[cue]) {
       const step = SPIN_RELEASE_RATE * dt;
-      const applied = Math.abs(pendingSpin) <= step ? pendingSpin : Math.sign(pendingSpin) * step;
+      const applied =
+        Math.abs(pendingSpin) <= step
+          ? pendingSpin
+          : Math.sign(pendingSpin) * step;
       vx[cue] += spinDirX * applied;
       vy[cue] += spinDirY * applied;
       pendingSpin -= applied;
@@ -283,7 +301,8 @@ export function simulateShot(
           y[j] += ny * push;
           const vn = (vx[j] - vx[i]) * nx + (vy[j] - vy[i]) * ny;
           if (vn < 0) {
-            const isCueHit = (i === cue || j === cue) && events.firstContact === null;
+            const isCueHit =
+              (i === cue || j === cue) && events.firstContact === null;
             let cueSpeedBefore = 0;
             if (isCueHit) {
               cueSpeedBefore = Math.sqrt(vx[cue] * vx[cue] + vy[cue] * vy[cue]);
@@ -312,7 +331,13 @@ export function simulateShot(
       for (let i = 0; i < n; i++) {
         if (!active[i]) continue;
         // Broad phase: cushions only matter within one ball of the cloth edge.
-        if (x[i] > EDGE_ZONE && x[i] < TABLE_WIDTH - EDGE_ZONE && y[i] > EDGE_ZONE && y[i] < TABLE_HEIGHT - EDGE_ZONE) continue;
+        if (
+          x[i] > EDGE_ZONE &&
+          x[i] < TABLE_WIDTH - EDGE_ZONE &&
+          y[i] > EDGE_ZONE &&
+          y[i] < TABLE_HEIGHT - EDGE_ZONE
+        )
+          continue;
         for (const s of CUSHIONS) {
           const [cx, cy] = closestPointOnSegment(s, x[i], y[i]);
           const dx = x[i] - cx;
@@ -357,7 +382,13 @@ export function simulateShot(
     // Pockets
     for (let i = 0; i < n; i++) {
       if (!active[i]) continue;
-      if (x[i] > 80 && x[i] < TABLE_WIDTH - 80 && y[i] > 80 && y[i] < TABLE_HEIGHT - 80) continue;
+      if (
+        x[i] > 80 &&
+        x[i] < TABLE_WIDTH - 80 &&
+        y[i] > 80 &&
+        y[i] < TABLE_HEIGHT - 80
+      )
+        continue;
       const pocket = findPocket(x[i], y[i]);
       if (pocket >= 0) {
         active[i] = 0;
@@ -383,9 +414,18 @@ export function simulateShot(
   // A ball that came to rest inside a pocket opening (past the rail line) drops.
   for (let i = 0; i < n; i++) {
     if (!active[i]) continue;
-    if (x[i] < R - 1 || x[i] > TABLE_WIDTH - R + 1 || y[i] < R - 1 || y[i] > TABLE_HEIGHT - R + 1) {
+    if (
+      x[i] < R - 1 ||
+      x[i] > TABLE_WIDTH - R + 1 ||
+      y[i] < R - 1 ||
+      y[i] > TABLE_HEIGHT - R + 1
+    ) {
       active[i] = 0;
-      events.pocketed.push({ ballId: ids[i], pocketId: nearestPocket(x[i], y[i]), t });
+      events.pocketed.push({
+        ballId: ids[i],
+        pocketId: nearestPocket(x[i], y[i]),
+        t,
+      });
       if (i === cue) events.cueBallPocketed = true;
     }
   }
@@ -436,7 +476,11 @@ function nearestPocket(px: number, py: number): number {
 }
 
 /** Final safety net: no two resting balls may overlap. */
-function separateOverlaps(x: Float64Array, y: Float64Array, active: Uint8Array) {
+function separateOverlaps(
+  x: Float64Array,
+  y: Float64Array,
+  active: Uint8Array,
+) {
   for (let pass = 0; pass < 8; pass++) {
     let moved = false;
     for (let i = 0; i < x.length; i++) {

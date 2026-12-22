@@ -23,5 +23,12 @@ export const useAim = create<AimStore>((set) => ({
   placed: false,
   charging: false,
   set: (patch) => set(patch),
-  resetForTurn: () => set({ power: 0, spin: { side: 0, top: 0 }, cueBall: null, placed: false, charging: false }),
+  resetForTurn: () =>
+    set({
+      power: 0,
+      spin: { side: 0, top: 0 },
+      cueBall: null,
+      placed: false,
+      charging: false,
+    }),
 }));

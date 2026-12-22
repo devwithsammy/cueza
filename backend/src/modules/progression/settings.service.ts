@@ -15,7 +15,14 @@ export async function getEconomySettings(): Promise<EconomySettings> {
   if (cache && Date.now() - cache.at < TTL) return cache.value;
   const doc = await Settings.findOne({ key: 'global' }).lean();
   const value: EconomySettings = {
-    xp: { ...DEFAULT_XP, ...((doc?.xp as Partial<XpConfig>) ?? {}), botMultiplier: { ...DEFAULT_XP.botMultiplier, ...((doc?.xp as Partial<XpConfig>)?.botMultiplier ?? {}) } },
+    xp: {
+      ...DEFAULT_XP,
+      ...((doc?.xp as Partial<XpConfig>) ?? {}),
+      botMultiplier: {
+        ...DEFAULT_XP.botMultiplier,
+        ...((doc?.xp as Partial<XpConfig>)?.botMultiplier ?? {}),
+      },
+    },
     ranks: doc?.ranks?.length ? (doc.ranks as RankTier[]) : DEFAULT_RANKS,
   };
   cache = { value, at: Date.now() };

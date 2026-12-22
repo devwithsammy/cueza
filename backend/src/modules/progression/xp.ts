@@ -73,7 +73,9 @@ export function calculateXp(cfg: XpConfig, ctx: XpContext): XpAward {
   if (!ctx.counted) return { total: 0, breakdown: [], daily };
 
   const breakdown: { label: string; amount: number }[] = [];
-  const mult = ctx.botDifficulty ? (cfg.botMultiplier[ctx.botDifficulty] ?? 0.5) : 1;
+  const mult = ctx.botDifficulty
+    ? (cfg.botMultiplier[ctx.botDifficulty] ?? 0.5)
+    : 1;
   const add = (label: string, amount: number, scaled = true) => {
     const value = Math.round(scaled ? amount * mult : amount);
     if (value > 0) breakdown.push({ label, amount: value });
@@ -82,8 +84,16 @@ export function calculateXp(cfg: XpConfig, ctx: XpContext): XpAward {
   add('Match completed', cfg.completeMatch);
   if (ctx.won) {
     add('Victory', cfg.win);
-    if (ctx.ratingGap > 0) add('Beat a stronger opponent', Math.min(cfg.upsetMax, (ctx.ratingGap / 100) * cfg.upsetPer100));
-    if (ctx.streakAfter >= 2) add(`Win streak x${ctx.streakAfter}`, Math.min(cfg.streakMax, (ctx.streakAfter - 1) * cfg.streakPerWin));
+    if (ctx.ratingGap > 0)
+      add(
+        'Beat a stronger opponent',
+        Math.min(cfg.upsetMax, (ctx.ratingGap / 100) * cfg.upsetPer100),
+      );
+    if (ctx.streakAfter >= 2)
+      add(
+        `Win streak x${ctx.streakAfter}`,
+        Math.min(cfg.streakMax, (ctx.streakAfter - 1) * cfg.streakPerWin),
+      );
   }
 
   daily.matches += 1;
@@ -97,7 +107,11 @@ export function calculateXp(cfg: XpConfig, ctx: XpContext): XpAward {
     add('Daily challenge: play 3 matches', cfg.dailyThreeMatches, false);
   }
 
-  return { total: breakdown.reduce((s, b) => s + b.amount, 0), breakdown, daily };
+  return {
+    total: breakdown.reduce((s, b) => s + b.amount, 0),
+    breakdown,
+    daily,
+  };
 }
 
 /** Level n needs levelBase * (n-1)^2 total XP: 100 XP for level 2, 400 for 3, 900 for 4 ... */

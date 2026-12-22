@@ -1,13 +1,13 @@
-import path from 'node:path';
+import { AI_DIFFICULTIES, COMPUTER_DIFFICULTIES } from '@tamatsuki/engine';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
+import path from 'node:path';
 import { pinoHttp } from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
 import { z } from 'zod';
-import { AI_DIFFICULTIES, COMPUTER_DIFFICULTIES } from '@tamatsuki/engine';
 import { config } from './config';
 import { openApiSpec } from './docs/openapi';
 import { authMiddleware } from './lib/auth';
@@ -16,17 +16,17 @@ import { logger } from './lib/logger';
 import { mongooseErrorHandler } from './lib/mongoose-errors';
 import { makeLimiter } from './lib/rate-limit';
 import type { Redis } from './lib/redis';
+import { Waitlist } from './models/waitlist';
 import { adminRoutes } from './modules/admin/admin.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { leaderboardRoutes } from './modules/leaderboards/leaderboards';
-import type { MatchmakingService } from './modules/matchmaking/matchmaking.service';
 import { matchesRoutes } from './modules/matches/matches.routes';
+import type { MatchmakingService } from './modules/matchmaking/matchmaking.service';
 import { getEconomySettings } from './modules/progression/settings.service';
 import type { RoomService } from './modules/rooms/room.service';
 import type { Presence } from './modules/social/presence';
 import { socialRoutes, type Push } from './modules/social/social.routes';
 import { usersRoutes } from './modules/users/users.routes';
-import { Waitlist } from './models/waitlist';
 
 export interface AppDeps {
   redis: Redis;
@@ -52,14 +52,25 @@ export function createApp(deps: AppDeps) {
   app.use(cors({ origin: config.corsOrigins, credentials: true }));
   app.use(express.json({ limit: '20kb' }));
   app.use(cookieParser());
-  app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url?.startsWith('/api/health') ?? false } }));
+  app.use(
+    pinoHttp({
+      logger,
+      autoLogging: {
+        ignore: (req) => req.url?.startsWith('/api/health') ?? false,
+      },
+    }),
+  );
   app.use('/api', makeLimiter(deps.redis, 'api', 60 * 1000, 300));
 
   // Uploaded avatars; served cross-origin so the web app can display them.
   app.use(
     '/uploads',
     helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }),
-    express.static(path.resolve(config.uploadsDir), { maxAge: '7d', index: false, dotfiles: 'deny' }),
+    express.static(path.resolve(config.uploadsDir), {
+      maxAge: '7d',
+      index: false,
+      dotfiles: 'deny',
+    }),
   );
 
   // API documentation (Swagger UI). Off in production unless API_DOCS=1.
@@ -67,7 +78,11 @@ export function createApp(deps: AppDeps) {
     app.get('/api/docs.json', (_req, res) => {
       res.json(openApiSpec);
     });
-    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec, { customSiteTitle: 'Tamatsuki API docs' }));
+    app.use(
+      '/api/docs',
+      swaggerUi.serve,
+      swaggerUi.setup(openApiSpec, { customSiteTitle: 'Tamatsuki API docs' }),
+    );
   }
 
   app.get('/api/health', (_req, res) => {
@@ -76,8 +91,13 @@ export function createApp(deps: AppDeps) {
 
   app.get('/api/ready', async (_req, res) => {
     const mongoOk = mongoose.connection.readyState === 1;
-    const redisOk = await deps.redis.ping().then((p) => p === 'PONG').catch(() => false);
-    res.status(mongoOk && redisOk ? 200 : 503).json({ mongo: mongoOk, redis: redisOk });
+    const redisOk = await deps.redis
+      .ping()
+      .then((p) => p === 'PONG')
+      .catch(() => false);
+    res
+      .status(mongoOk && redisOk ? 200 : 503)
+      .json({ mongo: mongoOk, redis: redisOk });
   });
 
   app.get('/api/config', async (_req, res) => {
@@ -92,7 +112,12 @@ export function createApp(deps: AppDeps) {
   });
 
   // Kept from the waiting-list stage
-  const waitlistLimiter = makeLimiter(deps.redis, 'waitlist', 15 * 60 * 1000, 10);
+  const waitlistLimiter = makeLimiter(
+    deps.redis,
+    'waitlist',
+    15 * 60 * 1000,
+    10,
+  );
   app.post('/api/waitlist', waitlistLimiter, async (req, res) => {
     const parsed = waitlistBody.safeParse(req.body);
     if (!parsed.success) {
@@ -102,7 +127,11 @@ export function createApp(deps: AppDeps) {
     const { email, website } = parsed.data;
     if (!website) {
       try {
-        await Waitlist.updateOne({ email }, { $setOnInsert: { email } }, { upsert: true });
+        await Waitlist.updateOne(
+          { email },
+          { $setOnInsert: { email } },
+          { upsert: true },
+        );
       } catch (error) {
         if ((error as { code?: number }).code !== 11000) throw error;
       }
@@ -114,11 +143,23 @@ export function createApp(deps: AppDeps) {
   app.use('/api/users', usersRoutes(deps.redis, mw, deps.presence));
   app.use('/api/matches', matchesRoutes(mw));
   app.use('/api/leaderboards', leaderboardRoutes(deps.redis, mw));
-  app.use('/api/social', socialRoutes(deps.redis, mw, deps.presence, deps.push));
+  app.use(
+    '/api/social',
+    socialRoutes(deps.redis, mw, deps.presence, deps.push),
+  );
   app.get('/api/rooms/public', mw.requireAuth, async (_req, res) => {
     res.json({ rooms: await deps.rooms.listPublicRooms() });
   });
-  app.use('/api/admin', adminRoutes({ redis: deps.redis, mw, rooms: deps.rooms, matchmaking: deps.matchmaking, presence: deps.presence }));
+  app.use(
+    '/api/admin',
+    adminRoutes({
+      redis: deps.redis,
+      mw,
+      rooms: deps.rooms,
+      matchmaking: deps.matchmaking,
+      presence: deps.presence,
+    }),
+  );
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ message: 'Not found.' });
@@ -126,16 +167,25 @@ export function createApp(deps: AppDeps) {
 
   const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     if (error instanceof HttpError) {
-      res.status(error.status).json({ message: error.message, code: error.code });
+      res
+        .status(error.status)
+        .json({ message: error.message, code: error.code });
       return;
     }
     if (error?.code === 'LIMIT_FILE_SIZE') {
       res.status(413).json({ message: 'That file is too large (max 1 MB).' });
       return;
     }
-    const status = typeof error?.status === 'number' && error.status < 500 ? error.status : 500;
+    const status =
+      typeof error?.status === 'number' && error.status < 500
+        ? error.status
+        : 500;
     if (status === 500) req.log?.error({ err: error }, 'Unhandled error');
-    res.status(status).json({ message: status === 500 ? 'Something went wrong.' : 'Invalid request.' });
+    res
+      .status(status)
+      .json({
+        message: status === 500 ? 'Something went wrong.' : 'Invalid request.',
+      });
   };
   app.use(mongooseErrorHandler);
   app.use(errorHandler);

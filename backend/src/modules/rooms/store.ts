@@ -32,9 +32,19 @@ export class RoomStore {
 
   async save(room: Room): Promise<void> {
     room.updatedAt = Date.now();
-    const finished = ['COMPLETED', 'CANCELLED', 'ABANDONED'].includes(room.status);
-    const multi = this.redis.multi().set(`room:${room.id}`, JSON.stringify(room), 'EX', finished ? FINISHED_TTL_SECONDS : ROOM_TTL_SECONDS);
-    if (room.visibility === 'public' && room.status === 'WAITING') multi.sadd('rooms:public', room.id);
+    const finished = ['COMPLETED', 'CANCELLED', 'ABANDONED'].includes(
+      room.status,
+    );
+    const multi = this.redis
+      .multi()
+      .set(
+        `room:${room.id}`,
+        JSON.stringify(room),
+        'EX',
+        finished ? FINISHED_TTL_SECONDS : ROOM_TTL_SECONDS,
+      );
+    if (room.visibility === 'public' && room.status === 'WAITING')
+      multi.sadd('rooms:public', room.id);
     else multi.srem('rooms:public', room.id);
     if (finished) multi.srem('rooms:active', room.id);
     else multi.sadd('rooms:active', room.id);
@@ -60,7 +70,9 @@ export class RoomStore {
   async many(ids: string[]): Promise<Room[]> {
     if (ids.length === 0) return [];
     const raws = await this.redis.mget(ids.map((id) => `room:${id}`));
-    return raws.filter((r): r is string => !!r).map((r) => JSON.parse(r) as Room);
+    return raws
+      .filter((r): r is string => !!r)
+      .map((r) => JSON.parse(r) as Room);
   }
 
   async removeStale(setKey: 'rooms:public' | 'rooms:active', ids: string[]) {
@@ -69,7 +81,13 @@ export class RoomStore {
 
   /** Commit a user to a room. Fails if they are already committed elsewhere. */
   async claimUser(userId: string, roomId: string): Promise<boolean> {
-    const ok = await this.redis.set(`user:room:${userId}`, roomId, 'EX', ROOM_TTL_SECONDS, 'NX');
+    const ok = await this.redis.set(
+      `user:room:${userId}`,
+      roomId,
+      'EX',
+      ROOM_TTL_SECONDS,
+      'NX',
+    );
     if (ok === 'OK') return true;
     return (await this.redis.get(`user:room:${userId}`)) === roomId;
   }
@@ -100,7 +118,8 @@ export class RoomStore {
     for (;;) {
       const ok = await this.redis.set(key, token, 'PX', 10_000, 'NX');
       if (ok === 'OK') break;
-      if (Date.now() - started > 8_000) throw new Error(`Timed out waiting for room lock ${roomId}`);
+      if (Date.now() - started > 8_000)
+        throw new Error(`Timed out waiting for room lock ${roomId}`);
       await new Promise((r) => setTimeout(r, 15 + Math.random() * 25));
     }
     try {
@@ -111,20 +130,34 @@ export class RoomStore {
   }
 
   async createReconnectToken(token: string, userId: string, roomId: string) {
-    await this.redis.set(`reconnect:${token}`, JSON.stringify({ userId, roomId }), 'EX', ROOM_TTL_SECONDS);
+    await this.redis.set(
+      `reconnect:${token}`,
+      JSON.stringify({ userId, roomId }),
+      'EX',
+      ROOM_TTL_SECONDS,
+    );
   }
 
-  async readReconnectToken(token: string): Promise<{ userId: string; roomId: string } | null> {
+  async readReconnectToken(
+    token: string,
+  ): Promise<{ userId: string; roomId: string } | null> {
     const raw = await this.redis.get(`reconnect:${token}`);
     return raw ? JSON.parse(raw) : null;
   }
 
   async pushChat(roomId: string, message: unknown) {
-    await this.redis.multi().rpush(`chat:${roomId}`, JSON.stringify(message)).ltrim(`chat:${roomId}`, -50, -1).expire(`chat:${roomId}`, 86400).exec();
+    await this.redis
+      .multi()
+      .rpush(`chat:${roomId}`, JSON.stringify(message))
+      .ltrim(`chat:${roomId}`, -50, -1)
+      .expire(`chat:${roomId}`, 86400)
+      .exec();
   }
 
   async chatHistory(roomId: string): Promise<unknown[]> {
-    return (await this.redis.lrange(`chat:${roomId}`, 0, -1)).map((m) => JSON.parse(m));
+    return (await this.redis.lrange(`chat:${roomId}`, 0, -1)).map((m) =>
+      JSON.parse(m),
+    );
   }
 }
 
@@ -165,11 +198,20 @@ export class TimerQueue {
     if (this.running) return;
     this.running = true;
     try {
-      const due = await this.redis.zrangebyscore('timers', 0, Date.now(), 'LIMIT', 0, 50);
+      const due = await this.redis.zrangebyscore(
+        'timers',
+        0,
+        Date.now(),
+        'LIMIT',
+        0,
+        50,
+      );
       for (const job of due) {
         if ((await this.redis.zrem('timers', job)) === 1) {
           // Not awaited in sequence: a slow bot turn must not delay other rooms' timers.
-          void this.handler(job).catch((error) => logger.error({ err: error, job }, 'Timer job failed'));
+          void this.handler(job).catch((error) =>
+            logger.error({ err: error, job }, 'Timer job failed'),
+          );
         }
       }
     } catch (error) {

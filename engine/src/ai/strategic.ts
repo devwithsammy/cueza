@@ -18,17 +18,46 @@
  * Search is cooperative: it yields to the event loop every few simulations,
  * so running it on the game server does not stall other matches.
  */
-import { applyRules, isValidPlacement, otherSeat, type GameState, type Seat } from '../eightball';
+import {
+  applyRules,
+  isValidPlacement,
+  otherSeat,
+  type GameState,
+  type Seat,
+} from '../eightball';
 import { simulateShot } from '../physics';
 import type { Rng } from '../rng';
 import type { ShotInput, Spin } from '../types';
-import { breakShot, contactShots, safetyCandidates, toShotInput } from './common';
-import { perturb, positionValue, scoreOutcome, withCueAt, type ScoreWeights } from './evaluate';
-import { bankShots, directShots, placementCandidates, type CandidateShot } from './geometry';
+import {
+  breakShot,
+  contactShots,
+  safetyCandidates,
+  toShotInput,
+} from './common';
 import { findAnyValidSpot, type BotDecision } from './computer';
+import {
+  perturb,
+  positionValue,
+  scoreOutcome,
+  withCueAt,
+  type ScoreWeights,
+} from './evaluate';
+import {
+  bankShots,
+  directShots,
+  placementCandidates,
+  type CandidateShot,
+} from './geometry';
 
-export type AIDifficulty = 'beginner' | 'intermediate' | 'advanced' | 'professional' | 'master';
-export const AI_DIFFICULTIES: AIDifficulty[] = ['beginner', 'intermediate', 'advanced', 'professional', 'master'];
+export type AIDifficulty =
+  'beginner' | 'intermediate' | 'advanced' | 'professional' | 'master';
+export const AI_DIFFICULTIES: AIDifficulty[] = [
+  'beginner',
+  'intermediate',
+  'advanced',
+  'professional',
+  'master',
+];
 
 export interface SearchContext {
   state: GameState;
@@ -43,9 +72,20 @@ export interface ShotGenerator {
 }
 
 export const generators = {
-  direct: { name: 'direct', generate: (c: SearchContext) => directShots(c.state, c.seat, c.cueX, c.cueY) },
-  bank: { name: 'bank', generate: (c: SearchContext) => bankShots(c.state, c.seat, c.cueX, c.cueY) },
-  safety: { name: 'safety', generate: (c: SearchContext) => safetyCandidates(c.state, c.seat, c.cueX, c.cueY) },
+  direct: {
+    name: 'direct',
+    generate: (c: SearchContext) =>
+      directShots(c.state, c.seat, c.cueX, c.cueY),
+  },
+  bank: {
+    name: 'bank',
+    generate: (c: SearchContext) => bankShots(c.state, c.seat, c.cueX, c.cueY),
+  },
+  safety: {
+    name: 'safety',
+    generate: (c: SearchContext) =>
+      safetyCandidates(c.state, c.seat, c.cueX, c.cueY),
+  },
 } satisfies Record<string, ShotGenerator>;
 
 export interface AIProfile {
@@ -108,7 +148,13 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
     generators: [generators.direct, generators.bank, generators.safety],
     maxCandidates: 9,
     speeds: [1, 1.3, 1.7],
-    spins: [STRAIGHT, { side: 0, top: 0.55 }, { side: 0, top: -0.7 }, { side: 0.45, top: 0 }, { side: -0.45, top: 0 }],
+    spins: [
+      STRAIGHT,
+      { side: 0, top: 0.55 },
+      { side: 0, top: -0.7 },
+      { side: 0.45, top: 0 },
+      { side: -0.45, top: 0 },
+    ],
     samples: 3,
     aimSigma: 0.0027,
     powerSigma: 0.028,
@@ -121,7 +167,13 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
     generators: [generators.direct, generators.bank, generators.safety],
     maxCandidates: 10,
     speeds: [1, 1.35, 1.8],
-    spins: [STRAIGHT, { side: 0, top: 0.55 }, { side: 0, top: -0.75 }, { side: 0.5, top: 0.2 }, { side: -0.5, top: 0.2 }],
+    spins: [
+      STRAIGHT,
+      { side: 0, top: 0.55 },
+      { side: 0, top: -0.75 },
+      { side: 0.5, top: 0.2 },
+      { side: -0.5, top: 0.2 },
+    ],
     samples: 4,
     aimSigma: 0.0016,
     powerSigma: 0.02,
@@ -132,7 +184,8 @@ export const AI_PROFILES: Record<AIDifficulty, AIProfile> = {
   },
 };
 
-const yieldToLoop = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const yieldToLoop = () =>
+  new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 interface Scored {
   shot: ShotInput;
@@ -155,29 +208,59 @@ export class AIPlayer {
     if (this.sims % this.yieldEvery === 0) await yieldToLoop();
   }
 
-  async chooseShot(state: GameState, seat: Seat, rng: Rng): Promise<BotDecision> {
+  async chooseShot(
+    state: GameState,
+    seat: Seat,
+    rng: Rng,
+  ): Promise<BotDecision> {
     const p = this.profile;
     if (state.isBreak) {
       const planned = breakShot(p.breakPower, (rng.next() - 0.5) * 160);
-      return { planned, shot: perturb(planned, p.aimSigma / 2, p.powerSigma / 2, rng), reasoning: 'Break' };
+      return {
+        planned,
+        shot: perturb(planned, p.aimSigma / 2, p.powerSigma / 2, rng),
+        reasoning: 'Break',
+      };
     }
 
     let cueBall: { x: number; y: number } | undefined;
     if (state.ballInHand) cueBall = await this.choosePlacement(state, seat);
     const working = cueBall ? withCueAt(state, cueBall.x, cueBall.y) : state;
     const cue = working.balls.find((b) => b.id === 0)!;
-    const ctx: SearchContext = { state: working, seat, cueX: cue.x, cueY: cue.y };
+    const ctx: SearchContext = {
+      state: working,
+      seat,
+      cueX: cue.x,
+      cueY: cue.y,
+    };
 
     let candidates = this.generate(ctx);
-    if (candidates.length === 0) candidates = contactShots(working, seat, cue.x, cue.y);
+    if (candidates.length === 0)
+      candidates = contactShots(working, seat, cue.x, cue.y);
     if (candidates.length === 0) {
-      const planned: ShotInput = { angle: rng.next() * Math.PI * 2, power: 0.5, spin: STRAIGHT, ...(cueBall ? { cueBall } : {}) };
-      return { planned, shot: perturb(planned, p.aimSigma, p.powerSigma, rng), reasoning: 'No legal contact found' };
+      const planned: ShotInput = {
+        angle: rng.next() * Math.PI * 2,
+        power: 0.5,
+        spin: STRAIGHT,
+        ...(cueBall ? { cueBall } : {}),
+      };
+      return {
+        planned,
+        shot: perturb(planned, p.aimSigma, p.powerSigma, rng),
+        reasoning: 'No legal contact found',
+      };
     }
 
     const ranked = await this.search(state, seat, candidates, rng, cueBall);
     let choice = ranked[0];
-    if (p.lookahead > 0) choice = await this.lookahead(state, seat, ranked.slice(0, p.lookahead), rng, cueBall);
+    if (p.lookahead > 0)
+      choice = await this.lookahead(
+        state,
+        seat,
+        ranked.slice(0, p.lookahead),
+        rng,
+        cueBall,
+      );
 
     const shot = perturb(choice.shot, p.aimSigma, p.powerSigma, rng);
     if (cueBall) shot.cueBall = cueBall;
@@ -194,11 +277,15 @@ export class AIPlayer {
     const pots: CandidateShot[] = [];
     const safeties: CandidateShot[] = [];
     for (const g of p.generators) {
-      for (const c of g.generate(ctx)) (c.kind === 'safety' ? safeties : pots).push(c);
+      for (const c of g.generate(ctx))
+        (c.kind === 'safety' ? safeties : pots).push(c);
     }
     pots.sort((a, b) => b.quality - a.quality);
     // Keep the best pots; add a handful of safeties so the search can compare.
-    return [...pots.slice(0, p.maxCandidates), ...safeties.slice(0, Math.max(0, p.maxCandidates - pots.length) + 4)];
+    return [
+      ...pots.slice(0, p.maxCandidates),
+      ...safeties.slice(0, Math.max(0, p.maxCandidates - pots.length) + 4),
+    ];
   }
 
   private async search(
@@ -215,19 +302,33 @@ export class AIPlayer {
       const spins = c.kind === 'safety' ? [STRAIGHT] : p.spins;
       for (const factor of speeds) {
         for (const spin of spins) {
-          const shot = toShotInput({ ...c, power: Math.min(1, c.power * factor) }, spin, cueBall);
+          const shot = toShotInput(
+            { ...c, power: Math.min(1, c.power * factor) },
+            spin,
+            cueBall,
+          );
           let total = 0;
           let kept = 0;
           for (let i = 0; i < p.samples; i++) {
             const trial = perturb(shot, p.aimSigma, p.powerSigma, rng);
             if (cueBall) trial.cueBall = cueBall;
             const sim = simulateShot(state.balls, trial);
-            const { state: next, outcome } = applyRules(state, seat, trial, sim);
+            const { state: next, outcome } = applyRules(
+              state,
+              seat,
+              trial,
+              sim,
+            );
             total += scoreOutcome(next, seat, outcome, p.weights);
             if (outcome.continuesTurn || next.winner === seat) kept++;
             await this.tick();
           }
-          results.push({ shot, candidate: c, score: total / p.samples, makeRate: kept / p.samples });
+          results.push({
+            shot,
+            candidate: c,
+            score: total / p.samples,
+            makeRate: kept / p.samples,
+          });
         }
       }
     }
@@ -257,7 +358,10 @@ export class AIPlayer {
           const s2 = toShotInput(c);
           const sim2 = simulateShot(next.balls, s2);
           const r2 = applyRules(next, seat, s2, sim2);
-          followUp = Math.max(followUp, scoreOutcome(r2.state, seat, r2.outcome, this.profile.weights));
+          followUp = Math.max(
+            followUp,
+            scoreOutcome(r2.state, seat, r2.outcome, this.profile.weights),
+          );
           await this.tick();
         }
       } else if (next.winner === null) {
@@ -272,14 +376,24 @@ export class AIPlayer {
     return best;
   }
 
-  private async choosePlacement(state: GameState, seat: Seat): Promise<{ x: number; y: number }> {
+  private async choosePlacement(
+    state: GameState,
+    seat: Seat,
+  ): Promise<{ x: number; y: number }> {
     const zone = state.ballInHand!;
-    const valid = (x: number, y: number) => isValidPlacement(state.balls, { x, y }, zone);
+    const valid = (x: number, y: number) =>
+      isValidPlacement(state.balls, { x, y }, zone);
     const spots = placementCandidates(state, seat, valid);
     if (spots.length === 0) return findAnyValidSpot(valid);
     // Rank spots by the geometry of the best shot from there, then keep the top few.
     const scored = spots
-      .map((s) => ({ s, v: positionValue({ ...withCueAt(state, s.x, s.y), ballInHand: null }, seat) }))
+      .map((s) => ({
+        s,
+        v: positionValue(
+          { ...withCueAt(state, s.x, s.y), ballInHand: null },
+          seat,
+        ),
+      }))
       .sort((a, b) => b.v - a.v);
     await this.tick();
     return scored.slice(0, this.profile.placementsToTry)[0].s;

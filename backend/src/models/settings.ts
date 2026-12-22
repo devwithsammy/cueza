@@ -1,11 +1,14 @@
-import { Schema, model, Types } from 'mongoose';
+import { model, Schema, Types } from 'mongoose';
 
 /** Single document holding admin-configurable game economy settings. */
 const settingsSchema = new Schema(
   {
     key: { type: String, default: 'global', unique: true },
     xp: { type: Schema.Types.Mixed, default: {} },
-    ranks: { type: [{ name: String, minRating: Number, _id: false }], default: [] },
+    ranks: {
+      type: [{ name: String, minRating: Number, _id: false }],
+      default: [],
+    },
     updatedBy: { type: Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true },
@@ -44,7 +47,14 @@ const seasonStatSchema = new Schema(
   { timestamps: true },
 );
 seasonStatSchema.index({ seasonId: 1, userId: 1 }, { unique: true });
-for (const f of ['rating', 'wins', 'xp', 'highestWinStreak', 'totalMatches', 'winRate']) {
+for (const f of [
+  'rating',
+  'wins',
+  'xp',
+  'highestWinStreak',
+  'totalMatches',
+  'winRate',
+]) {
   seasonStatSchema.index({ seasonId: 1, [f]: -1 });
 }
 export const SeasonStat = model('SeasonStat', seasonStatSchema);

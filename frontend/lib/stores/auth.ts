@@ -32,7 +32,12 @@ async function refreshAccessToken(): Promise<string | null> {
           headers: { 'X-Requested-With': 'tamatsuki' },
         });
         if (!res.ok) {
-          useAuth.setState({ accessToken: null, user: null, profile: null, status: 'guest' });
+          useAuth.setState({
+            accessToken: null,
+            user: null,
+            profile: null,
+            status: 'guest',
+          });
           return null;
         }
         const data = await res.json();
@@ -70,14 +75,20 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   async login(login, password) {
-    const data = await api<{ accessToken: string; user: User }>('/api/auth/login', { method: 'POST', body: { login, password }, noRetry: true });
+    const data = await api<{ accessToken: string; user: User }>(
+      '/api/auth/login',
+      { method: 'POST', body: { login, password }, noRetry: true },
+    );
     set({ accessToken: data.accessToken, user: data.user });
     await get().reloadMe();
     set({ status: 'authenticated' });
   },
 
   async register(username, email, password) {
-    const data = await api<{ accessToken: string; user: User }>('/api/auth/register', { method: 'POST', body: { username, email, password }, noRetry: true });
+    const data = await api<{ accessToken: string; user: User }>(
+      '/api/auth/register',
+      { method: 'POST', body: { username, email, password }, noRetry: true },
+    );
     set({ accessToken: data.accessToken, user: data.user });
     await get().reloadMe();
     set({ status: 'authenticated' });
@@ -93,7 +104,11 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   async reloadMe() {
-    const me = await api<{ user: User; profile: Profile; settings: PlayerSettings }>('/api/users/me');
+    const me = await api<{
+      user: User;
+      profile: Profile;
+      settings: PlayerSettings;
+    }>('/api/users/me');
     set({ user: me.user, profile: me.profile, settings: me.settings });
   },
 
@@ -102,5 +117,8 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 }));
 
-setTokenSource({ get: () => useAuth.getState().accessToken, refresh: refreshAccessToken });
+setTokenSource({
+  get: () => useAuth.getState().accessToken,
+  refresh: refreshAccessToken,
+});
 export { refreshAccessToken };

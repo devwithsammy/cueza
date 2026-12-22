@@ -12,7 +12,10 @@ export interface RatingInput {
 
 export interface RatingSystem {
   /** Returns the new ratings for a decisive game between a (winner) and b (loser). */
-  update(winner: RatingInput, loser: RatingInput): { winner: number; loser: number };
+  update(
+    winner: RatingInput,
+    loser: RatingInput,
+  ): { winner: number; loser: number };
   expectedScore(a: number, b: number): number;
 }
 

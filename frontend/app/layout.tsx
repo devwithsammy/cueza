@@ -1,14 +1,17 @@
-import type { Metadata, Viewport } from 'next';
-import type { ReactNode } from 'react';
 import { Providers } from '@/components/Providers';
 import { site } from '@/lib/site';
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
 // Self-hosted variable fonts (no request to a third-party font CDN at build or run time)
-import '@fontsource-variable/inter';
 import '@fontsource-variable/fraunces';
+import '@fontsource-variable/inter';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: `${site.name}: ${site.tagline}`, template: `%s · ${site.name}` },
+  title: {
+    default: `${site.name}: ${site.tagline}`,
+    template: `%s · ${site.name}`,
+  },
   description: site.description,
 };
 

@@ -1,13 +1,23 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
 import { useAim } from '@/lib/stores/aim';
+import { useEffect, useRef } from 'react';
 
 /**
  * Power meter and spin selector. Drag the cue handle down to pull back, and
  * release to shoot. Keyboard: ↑/↓ power, Space or Enter to shoot.
  */
-export function ShotControls({ enabled, needsPlacement, onShoot, orientation }: { enabled: boolean; needsPlacement: boolean; onShoot(): void; orientation: 'vertical' | 'horizontal' }) {
+export function ShotControls({
+  enabled,
+  needsPlacement,
+  onShoot,
+  orientation,
+}: {
+  enabled: boolean;
+  needsPlacement: boolean;
+  onShoot(): void;
+  orientation: 'vertical' | 'horizontal';
+}) {
   const power = useAim((s) => s.power);
   const charging = useAim((s) => s.charging);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -17,17 +27,28 @@ export function ShotControls({ enabled, needsPlacement, onShoot, orientation }: 
 
   const setFromPointer = (e: React.PointerEvent) => {
     const rect = trackRef.current!.getBoundingClientRect();
-    const raw = orientation === 'vertical' ? (e.clientY - rect.top) / rect.height : (e.clientX - rect.left) / rect.width;
+    const raw =
+      orientation === 'vertical'
+        ? (e.clientY - rect.top) / rect.height
+        : (e.clientX - rect.left) / rect.width;
     useAim.getState().set({ power: Math.max(0, Math.min(1, raw)) });
   };
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!ready || (e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'TEXTAREA') return;
+      if (
+        !ready ||
+        (e.target as HTMLElement)?.tagName === 'INPUT' ||
+        (e.target as HTMLElement)?.tagName === 'TEXTAREA'
+      )
+        return;
       const a = useAim.getState();
-      if (e.key === 'ArrowUp') a.set({ power: Math.min(1, a.power + (e.shiftKey ? 0.1 : 0.02)) });
-      else if (e.key === 'ArrowDown') a.set({ power: Math.max(0, a.power - (e.shiftKey ? 0.1 : 0.02)) });
-      else if ((e.key === ' ' || e.key === 'Enter') && a.power >= 0.02) shootRef.current();
+      if (e.key === 'ArrowUp')
+        a.set({ power: Math.min(1, a.power + (e.shiftKey ? 0.1 : 0.02)) });
+      else if (e.key === 'ArrowDown')
+        a.set({ power: Math.max(0, a.power - (e.shiftKey ? 0.1 : 0.02)) });
+      else if ((e.key === ' ' || e.key === 'Enter') && a.power >= 0.02)
+        shootRef.current();
       else return;
       e.preventDefault();
     };
@@ -37,8 +58,12 @@ export function ShotControls({ enabled, needsPlacement, onShoot, orientation }: 
 
   const vertical = orientation === 'vertical';
   return (
-    <div className={`flex items-center gap-4 ${vertical ? 'flex-col' : 'flex-row'}`}>
-      <div className={`flex items-center gap-2 ${vertical ? 'flex-col' : 'flex-row-reverse'}`}>
+    <div
+      className={`flex items-center gap-4 ${vertical ? 'flex-col' : 'flex-row'}`}
+    >
+      <div
+        className={`flex items-center gap-2 ${vertical ? 'flex-col' : 'flex-row-reverse'}`}
+      >
         <span className="label">Power</span>
         <div
           ref={trackRef}
@@ -62,13 +87,21 @@ export function ShotControls({ enabled, needsPlacement, onShoot, orientation }: 
             useAim.getState().set({ charging: false });
             if (p >= 0.02) shootRef.current();
           }}
-          onPointerCancel={() => useAim.getState().set({ charging: false, power: 0 })}
+          onPointerCancel={() =>
+            useAim.getState().set({ charging: false, power: 0 })
+          }
         >
           <div
             className="absolute bg-gradient-to-b from-felt-500 via-brass-500 to-danger"
-            style={vertical ? { left: 0, right: 0, top: 0, height: `${power * 100}%` } : { top: 0, bottom: 0, left: 0, width: `${power * 100}%` }}
+            style={
+              vertical
+                ? { left: 0, right: 0, top: 0, height: `${power * 100}%` }
+                : { top: 0, bottom: 0, left: 0, width: `${power * 100}%` }
+            }
           />
-          <div className="num absolute inset-0 flex items-center justify-center text-xs font-bold text-white mix-blend-difference">{Math.round(power * 100)}</div>
+          <div className="num absolute inset-0 flex items-center justify-center text-xs font-bold text-white mix-blend-difference">
+            {Math.round(power * 100)}
+          </div>
         </div>
       </div>
       <SpinPicker enabled={ready} />
@@ -106,13 +139,18 @@ function SpinPicker({ enabled }: { enabled: boolean }) {
         }}
         onPointerMove={(e) => dragging.current && update(e)}
         onPointerUp={() => (dragging.current = false)}
-        onDoubleClick={() => enabled && useAim.getState().set({ spin: { side: 0, top: 0 } })}
+        onDoubleClick={() =>
+          enabled && useAim.getState().set({ spin: { side: 0, top: 0 } })
+        }
       >
         <span className="absolute inset-x-1/2 top-2 bottom-2 w-px -translate-x-1/2 bg-ink-950/15" />
         <span className="absolute inset-y-1/2 left-2 right-2 h-px -translate-y-1/2 bg-ink-950/15" />
         <span
           className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-danger ring-2 ring-white"
-          style={{ left: `${50 + spin.side * 50}%`, top: `${50 - spin.top * 50}%` }}
+          style={{
+            left: `${50 + spin.side * 50}%`,
+            top: `${50 - spin.top * 50}%`,
+          }}
         />
       </div>
       <span className="label">Spin</span>
@@ -120,19 +158,54 @@ function SpinPicker({ enabled }: { enabled: boolean }) {
   );
 }
 
-export function FineAim({ enabled, onChange }: { enabled: boolean; onChange(): void }) {
+export function FineAim({
+  enabled,
+  onChange,
+}: {
+  enabled: boolean;
+  onChange(): void;
+}) {
   const nudge = (d: number) => {
     const a = useAim.getState();
     a.set({ angle: a.angle + d });
     onChange();
   };
-  const btn = 'flex h-10 flex-1 items-center justify-center rounded-lg border border-ink-700 bg-ink-850 text-sm font-semibold text-ink-300 active:bg-ink-800 disabled:opacity-40';
+  const btn =
+    'flex h-10 flex-1 items-center justify-center rounded-lg border border-ink-700 bg-ink-850 text-sm font-semibold text-ink-300 active:bg-ink-800 disabled:opacity-40';
   return (
     <div className="flex gap-2" aria-label="Fine aim">
-      <button className={btn} disabled={!enabled} onClick={() => nudge(-0.02)} aria-label="Rotate left">«</button>
-      <button className={btn} disabled={!enabled} onClick={() => nudge(-0.003)} aria-label="Nudge left">‹</button>
-      <button className={btn} disabled={!enabled} onClick={() => nudge(0.003)} aria-label="Nudge right">›</button>
-      <button className={btn} disabled={!enabled} onClick={() => nudge(0.02)} aria-label="Rotate right">»</button>
+      <button
+        className={btn}
+        disabled={!enabled}
+        onClick={() => nudge(-0.02)}
+        aria-label="Rotate left"
+      >
+        «
+      </button>
+      <button
+        className={btn}
+        disabled={!enabled}
+        onClick={() => nudge(-0.003)}
+        aria-label="Nudge left"
+      >
+        ‹
+      </button>
+      <button
+        className={btn}
+        disabled={!enabled}
+        onClick={() => nudge(0.003)}
+        aria-label="Nudge right"
+      >
+        ›
+      </button>
+      <button
+        className={btn}
+        disabled={!enabled}
+        onClick={() => nudge(0.02)}
+        aria-label="Rotate right"
+      >
+        »
+      </button>
     </div>
   );
 }

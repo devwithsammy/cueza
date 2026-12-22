@@ -36,7 +36,9 @@
 /* Fonts are self-hosted via @fontsource (imported in app/layout.tsx). */
 @theme {
   --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans:
+    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, sans-serif;
 }
 
 @layer base {
@@ -45,7 +47,11 @@
   }
   body {
     @apply bg-ink-950 text-ink-100 font-sans antialiased;
-    background-image: radial-gradient(60rem 30rem at 50% -12rem, rgb(20 96 70 / 0.18), transparent 70%);
+    background-image: radial-gradient(
+      60rem 30rem at 50% -12rem,
+      rgb(20 96 70 / 0.18),
+      transparent 70%
+    );
     background-attachment: fixed;
     min-height: 100dvh;
   }

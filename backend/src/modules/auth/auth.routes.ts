@@ -14,18 +14,35 @@ export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters.')
   .max(128)
-  .refine((p) => /[a-zA-Z]/.test(p) && /\d/.test(p), 'Password must contain letters and numbers.');
+  .refine(
+    (p) => /[a-zA-Z]/.test(p) && /\d/.test(p),
+    'Password must contain letters and numbers.',
+  );
 
 const registerSchema = z.object({
-  username: z.string().trim().min(3).max(20).regex(/^[a-zA-Z0-9_]+$/, 'Username may only contain letters, numbers and underscores.'),
+  username: z
+    .string()
+    .trim()
+    .min(3)
+    .max(20)
+    .regex(
+      /^[a-zA-Z0-9_]+$/,
+      'Username may only contain letters, numbers and underscores.',
+    ),
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
   password: passwordSchema,
 });
-const loginSchema = z.object({ login: z.string().trim().min(1).max(254), password: z.string().min(1).max(128) });
+const loginSchema = z.object({
+  login: z.string().trim().min(1).max(254),
+  password: z.string().min(1).max(128),
+});
 const tokenSchema = z.object({ token: z.string().min(10).max(200) });
 
 function client(req: Request): auth.ClientInfo {
-  return { ip: req.ip ?? '', userAgent: String(req.headers['user-agent'] ?? '') };
+  return {
+    ip: req.ip ?? '',
+    userAgent: String(req.headers['user-agent'] ?? ''),
+  };
 }
 
 function setRefreshCookie(res: Response, token: string) {
@@ -45,10 +62,14 @@ function setRefreshCookie(res: Response, token: string) {
  * cross-site form or image cannot send (CSRF protection on top of SameSite).
  */
 function requireCsrfHeader(req: Request) {
-  if (req.headers['x-requested-with'] !== 'tamatsuki') throw badRequest('Missing request header.', 'CSRF');
+  if (req.headers['x-requested-with'] !== 'tamatsuki')
+    throw badRequest('Missing request header.', 'CSRF');
 }
 
-export function authRoutes(redis: Redis, mw: ReturnType<typeof authMiddleware>) {
+export function authRoutes(
+  redis: Redis,
+  mw: ReturnType<typeof authMiddleware>,
+) {
   const r = Router();
   const strict = makeLimiter(redis, 'auth', 15 * 60 * 1000, 20);
   const refreshLimiter = makeLimiter(redis, 'refresh', 60 * 1000, 30);
@@ -78,7 +99,10 @@ export function authRoutes(redis: Redis, mw: ReturnType<typeof authMiddleware>) 
       setRefreshCookie(res, out.refreshToken);
       res.json({ accessToken: out.accessToken, user: out.user });
     } catch (error) {
-      res.clearCookie(REFRESH_COOKIE, { path: '/api/auth', domain: config.cookieDomain });
+      res.clearCookie(REFRESH_COOKIE, {
+        path: '/api/auth',
+        domain: config.cookieDomain,
+      });
       throw error;
     }
   });
@@ -86,13 +110,19 @@ export function authRoutes(redis: Redis, mw: ReturnType<typeof authMiddleware>) 
   r.post('/logout', async (req, res) => {
     requireCsrfHeader(req);
     await auth.logout(req.cookies?.[REFRESH_COOKIE]);
-    res.clearCookie(REFRESH_COOKIE, { path: '/api/auth', domain: config.cookieDomain });
+    res.clearCookie(REFRESH_COOKIE, {
+      path: '/api/auth',
+      domain: config.cookieDomain,
+    });
     res.json({ message: 'Signed out.' });
   });
 
   r.post('/logout-all', mw.requireAuth, async (req, res) => {
     await auth.logoutAll(req.user!.sub);
-    res.clearCookie(REFRESH_COOKIE, { path: '/api/auth', domain: config.cookieDomain });
+    res.clearCookie(REFRESH_COOKIE, {
+      path: '/api/auth',
+      domain: config.cookieDomain,
+    });
     res.json({ message: 'Signed out everywhere.' });
   });
 
@@ -112,25 +142,44 @@ export function authRoutes(redis: Redis, mw: ReturnType<typeof authMiddleware>) 
 
   r.post('/resend-verification', mw.requireAuth, strict, async (req, res) => {
     await auth.resendVerification(req.user!.sub);
-    res.json({ message: 'If your email is not verified yet, a new link is on its way.' });
+    res.json({
+      message: 'If your email is not verified yet, a new link is on its way.',
+    });
   });
 
   r.post('/forgot-password', strict, async (req, res) => {
-    const { email } = parse(z.object({ email: z.string().trim().toLowerCase().pipe(z.email()) }), req.body);
+    const { email } = parse(
+      z.object({ email: z.string().trim().toLowerCase().pipe(z.email()) }),
+      req.body,
+    );
     await auth.forgotPassword(email);
-    res.json({ message: 'If an account uses that email, a reset link is on its way.' });
+    res.json({
+      message: 'If an account uses that email, a reset link is on its way.',
+    });
   });
 
   r.post('/reset-password', strict, async (req, res) => {
-    const { token, password } = parse(tokenSchema.extend({ password: passwordSchema }), req.body);
+    const { token, password } = parse(
+      tokenSchema.extend({ password: passwordSchema }),
+      req.body,
+    );
     await auth.resetPassword(token, password);
     res.json({ message: 'Password updated. Please sign in.' });
   });
 
   r.post('/change-password', mw.requireAuth, strict, async (req, res) => {
-    const { current, password } = parse(z.object({ current: z.string().min(1).max(128), password: passwordSchema }), req.body);
+    const { current, password } = parse(
+      z.object({
+        current: z.string().min(1).max(128),
+        password: passwordSchema,
+      }),
+      req.body,
+    );
     await auth.changePassword(req.user!.sub, current, password);
-    res.clearCookie(REFRESH_COOKIE, { path: '/api/auth', domain: config.cookieDomain });
+    res.clearCookie(REFRESH_COOKIE, {
+      path: '/api/auth',
+      domain: config.cookieDomain,
+    });
     res.json({ message: 'Password changed. Please sign in again.' });
   });
 

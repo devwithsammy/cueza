@@ -35,7 +35,13 @@ import {
   PLAY_MIN_Y,
   TABLE_HEIGHT,
 } from './table';
-import type { Ball, BallGroup, BallId, ShotInput, SimulationResult } from './types';
+import type {
+  Ball,
+  BallGroup,
+  BallId,
+  ShotInput,
+  SimulationResult,
+} from './types';
 
 export type Seat = 0 | 1;
 export type BallInHand = null | 'kitchen' | 'anywhere';
@@ -84,7 +90,10 @@ export function rackBalls(seed: number): Ball[] {
   const spots: { x: number; y: number }[] = [];
   for (let row = 0; row < 5; row++) {
     for (let k = 0; k <= row; k++) {
-      spots.push({ x: FOOT_SPOT.x + row * rowStep, y: FOOT_SPOT.y + (k - row / 2) * colStep });
+      spots.push({
+        x: FOOT_SPOT.x + row * rowStep,
+        y: FOOT_SPOT.y + (k - row / 2) * colStep,
+      });
     }
   }
   // Spot 4 is the middle of row three; spots 10 and 14 are the back corners.
@@ -96,10 +105,14 @@ export function rackBalls(seed: number): Ball[] {
   order[10] = solidCornerLeft ? solids.pop()! : stripes.pop()!;
   order[14] = solidCornerLeft ? stripes.pop()! : solids.pop()!;
   const rest = shuffle([...solids, ...stripes], rng.next);
-  for (let i = 0; i < 15; i++) if (order[i] === undefined) order[i] = rest.pop()!;
+  for (let i = 0; i < 15; i++)
+    if (order[i] === undefined) order[i] = rest.pop()!;
 
-  const balls: Ball[] = [{ id: 0, x: HEAD_SPOT.x, y: HEAD_SPOT.y, pocketed: false }];
-  for (let i = 0; i < 15; i++) balls.push({ id: order[i], x: spots[i].x, y: spots[i].y, pocketed: false });
+  const balls: Ball[] = [
+    { id: 0, x: HEAD_SPOT.x, y: HEAD_SPOT.y, pocketed: false },
+  ];
+  for (let i = 0; i < 15; i++)
+    balls.push({ id: order[i], x: spots[i].x, y: spots[i].y, pocketed: false });
   return balls.sort((a, b) => a.id - b.id);
 }
 
@@ -130,7 +143,10 @@ const remaining = (balls: Ball[], group: BallGroup) =>
   balls.filter((b) => !b.pocketed && ballGroup(b.id) === group);
 
 /** Ball ids the shooter may legally hit first. */
-export function legalTargets(state: GameState, seat: Seat = state.turn): BallId[] {
+export function legalTargets(
+  state: GameState,
+  seat: Seat = state.turn,
+): BallId[] {
   const onTable = state.balls.filter((b) => !b.pocketed && b.id !== 0);
   if (state.isBreak) return onTable.map((b) => b.id);
   const group = state.groups[seat];
@@ -151,7 +167,13 @@ export function isValidPlacement(
   zone: Exclude<BallInHand, null>,
 ): boolean {
   if (!Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return false;
-  if (pos.x < PLAY_MIN_X || pos.x > PLAY_MAX_X || pos.y < PLAY_MIN_Y || pos.y > PLAY_MAX_Y) return false;
+  if (
+    pos.x < PLAY_MIN_X ||
+    pos.x > PLAY_MAX_X ||
+    pos.y < PLAY_MIN_Y ||
+    pos.y > PLAY_MAX_Y
+  )
+    return false;
   if (zone === 'kitchen' && pos.x > HEAD_STRING_X) return false;
   for (const b of balls) {
     if (b.pocketed || b.id === 0) continue;
@@ -163,20 +185,30 @@ export function isValidPlacement(
 }
 
 /** Validate a shot request against the current state. Returns an error message or null. */
-export function validateShot(state: GameState, seat: Seat, shot: ShotInput): string | null {
+export function validateShot(
+  state: GameState,
+  seat: Seat,
+  shot: ShotInput,
+): string | null {
   if (state.winner !== null) return 'The game is over.';
   if (state.turn !== seat) return 'It is not your turn.';
   if (!shot || typeof shot !== 'object') return 'Invalid shot.';
   if (!Number.isFinite(shot.angle)) return 'Invalid aim.';
-  if (!Number.isFinite(shot.power) || shot.power < 0.01 || shot.power > 1) return 'Invalid shot power.';
+  if (!Number.isFinite(shot.power) || shot.power < 0.01 || shot.power > 1)
+    return 'Invalid shot power.';
   const side = shot.spin?.side ?? 0;
   const top = shot.spin?.top ?? 0;
-  if (!Number.isFinite(side) || !Number.isFinite(top) || side * side + top * top > 1.0001) {
+  if (
+    !Number.isFinite(side) ||
+    !Number.isFinite(top) ||
+    side * side + top * top > 1.0001
+  ) {
     return 'Invalid spin.';
   }
   if (state.ballInHand) {
     if (!shot.cueBall) return 'Place the cue ball first.';
-    if (!isValidPlacement(state.balls, shot.cueBall, state.ballInHand)) return 'You cannot place the cue ball there.';
+    if (!isValidPlacement(state.balls, shot.cueBall, state.ballInHand))
+      return 'You cannot place the cue ball there.';
   } else if (shot.cueBall) {
     return 'You do not have ball in hand.';
   }
@@ -224,14 +256,23 @@ export function applyRules(
     } else if (ballGroup(first) !== myGroup) {
       fouls.push('wrong-ball-first');
     }
-    if (objectPocketed.length === 0 && !ev.railAfterContact) fouls.push('no-rail');
+    if (objectPocketed.length === 0 && !ev.railAfterContact)
+      fouls.push('no-rail');
   }
-  if (before.isBreak && objectPocketed.length === 0 && ev.objectBallsToRail < 4 && ev.firstContact !== null) {
+  if (
+    before.isBreak &&
+    objectPocketed.length === 0 &&
+    ev.objectBallsToRail < 4 &&
+    ev.firstContact !== null
+  ) {
     fouls.push('illegal-break');
   }
 
   const balls = sim.balls.map((b) => ({ ...b }));
-  const groups: [BallGroup | null, BallGroup | null] = [before.groups[0], before.groups[1]];
+  const groups: [BallGroup | null, BallGroup | null] = [
+    before.groups[0],
+    before.groups[1],
+  ];
   const outcome: ShotOutcome = {
     shooter: seat,
     fouls,
@@ -258,7 +299,9 @@ export function applyRules(
     } else if (wasOnEight && fouls.length === 0) {
       return finish(next, outcome, seat, 'Pocketed the 8 ball');
     } else {
-      const reason = fouls.length ? 'Fouled while pocketing the 8 ball' : 'Pocketed the 8 ball too early';
+      const reason = fouls.length
+        ? 'Fouled while pocketing the 8 ball'
+        : 'Pocketed the 8 ball too early';
       return finish(next, outcome, otherSeat(seat), reason);
     }
   }
@@ -276,12 +319,17 @@ export function applyRules(
   }
 
   let pottedOwn: boolean;
-  if (before.isBreak || !ownGroup) pottedOwn = objectPocketed.some((id) => id !== 8);
+  if (before.isBreak || !ownGroup)
+    pottedOwn = objectPocketed.some((id) => id !== 8);
   else pottedOwn = objectPocketed.some((id) => ballGroup(id) === ownGroup);
 
   outcome.continuesTurn = fouls.length === 0 && pottedOwn;
   next.turn = outcome.continuesTurn ? seat : otherSeat(seat);
-  next.ballInHand = fouls.length ? (before.isBreak && ev.cueBallPocketed ? 'kitchen' : 'anywhere') : null;
+  next.ballInHand = fouls.length
+    ? before.isBreak && ev.cueBallPocketed
+      ? 'kitchen'
+      : 'anywhere'
+    : null;
   if (next.ballInHand && ev.cueBallPocketed) {
     // Park the cue ball on the head spot until the next shooter places it.
     const cue = balls.find((b) => b.id === 0)!;
@@ -294,7 +342,10 @@ export function applyRules(
 }
 
 /** A shot clock expiry counts as a foul: the opponent gets ball in hand. */
-export function applyTimeout(state: GameState, seat: Seat): { state: GameState; outcome: ShotOutcome } {
+export function applyTimeout(
+  state: GameState,
+  seat: Seat,
+): { state: GameState; outcome: ShotOutcome } {
   const outcome: ShotOutcome = {
     shooter: seat,
     fouls: ['timeout'],
@@ -315,11 +366,20 @@ export function applyTimeout(state: GameState, seat: Seat): { state: GameState; 
 }
 
 /** End the game early (forfeit, abandonment, concession). */
-export function forfeit(state: GameState, loser: Seat, reason: string): GameState {
+export function forfeit(
+  state: GameState,
+  loser: Seat,
+  reason: string,
+): GameState {
   return { ...state, winner: otherSeat(loser), winReason: reason };
 }
 
-function finish(state: GameState, outcome: ShotOutcome, winner: Seat, reason: string) {
+function finish(
+  state: GameState,
+  outcome: ShotOutcome,
+  winner: Seat,
+  reason: string,
+) {
   outcome.gameOver = { winner, reason };
   outcome.continuesTurn = false;
   outcome.summary = reason;
@@ -335,7 +395,12 @@ function respotEight(balls: Ball[]) {
   let x = FOOT_SPOT.x;
   const y = FOOT_SPOT.y;
   const blocked = (px: number) =>
-    balls.some((b) => !b.pocketed && b.id !== 8 && (b.x - px) ** 2 + (b.y - y) ** 2 < BALL_DIAMETER ** 2);
+    balls.some(
+      (b) =>
+        !b.pocketed &&
+        b.id !== 8 &&
+        (b.x - px) ** 2 + (b.y - y) ** 2 < BALL_DIAMETER ** 2,
+    );
   while (blocked(x) && x < PLAY_MAX_X) x += 2;
   if (blocked(x)) {
     x = FOOT_SPOT.x;
@@ -355,9 +420,13 @@ const FOUL_TEXT: Record<FoulType, string> = {
 };
 
 function describe(o: ShotOutcome): string {
-  if (o.fouls.length) return `Foul: ${o.fouls.map((f) => FOUL_TEXT[f]).join(', ')}`;
+  if (o.fouls.length)
+    return `Foul: ${o.fouls.map((f) => FOUL_TEXT[f]).join(', ')}`;
   if (o.groupAssigned) return `Takes ${o.groupAssigned.group}`;
-  if (o.continuesTurn) return o.pocketed.length > 1 ? `Pocketed ${o.pocketed.length} balls` : 'Pocketed a ball';
+  if (o.continuesTurn)
+    return o.pocketed.length > 1
+      ? `Pocketed ${o.pocketed.length} balls`
+      : 'Pocketed a ball';
   return 'No ball pocketed';
 }
 

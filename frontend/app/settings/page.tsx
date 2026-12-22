@@ -111,7 +111,7 @@ function Settings() {
                     aria-pressed={selected}
                     disabled={avatarAct.busy}
                     onClick={() => !selected && chooseAvatar(id)}
-                    className={`rounded-full p-0.5 ring-2 transition-shadow ${selected ? 'ring-brass-400' : 'ring-transparent hover:ring-ink-600'}`}
+                    className={`flex rounded-full p-0.5 ring-2 transition-shadow ${selected ? 'ring-brass-400' : 'ring-transparent hover:ring-ink-600'}`}
                   >
                     <Avatar src={id} name={profile.displayName} size={48} />
                   </button>

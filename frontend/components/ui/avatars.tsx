@@ -34,7 +34,10 @@ export const AVATARS: Record<string, { label: string; art: ReactNode }> = {
       <>
         <path fill="#252a31" d="M0 0h64v64H0z" />
         <circle cx="32" cy="32" r="25" fill="#f6f2e8" />
-        <path fill="#f2c230" d="M10.1 20h43.8a25 25 0 0 1 0 24H10.1a25 25 0 0 1 0-24z" />
+        <path
+          fill="#f2c230"
+          d="M10.1 20h43.8a25 25 0 0 1 0 24H10.1a25 25 0 0 1 0-24z"
+        />
         <circle cx="32" cy="32" r="10" fill="#f6f2e8" />
         <g fill="none" stroke="#141414" strokeWidth="2.6" strokeLinecap="round">
           <circle cx="32" cy="29" r="3.7" />
@@ -111,9 +114,21 @@ export const AVATARS: Record<string, { label: string; art: ReactNode }> = {
       <>
         <path fill="#7a2a24" d="M0 0h64v64H0z" />
         <g strokeLinecap="round">
-          <path stroke="#e9dcc0" strokeWidth="3.6" d="M14 12 40 42M50 12 24 42" />
-          <path stroke="#1a0f09" strokeWidth="5.4" d="m40 42 9 10.4M24 42l-9 10.4" />
-          <path stroke="#7fb4e6" strokeWidth="3.6" d="m13 10.9 1 1.1M51 10.9 50 12" />
+          <path
+            stroke="#e9dcc0"
+            strokeWidth="3.6"
+            d="M14 12 40 42M50 12 24 42"
+          />
+          <path
+            stroke="#1a0f09"
+            strokeWidth="5.4"
+            d="m40 42 9 10.4M24 42l-9 10.4"
+          />
+          <path
+            stroke="#7fb4e6"
+            strokeWidth="3.6"
+            d="m13 10.9 1 1.1M51 10.9 50 12"
+          />
         </g>
         <circle cx="32" cy="15" r="6" fill="#f6f2e8" />
       </>
@@ -201,7 +216,10 @@ export const AVATARS: Record<string, { label: string; art: ReactNode }> = {
         <path fill="#0f4a36" d="M0 0h64v64H0z" />
         <path fill="#e8792f" d="M12 9 27 20h10L52 9l2 25-22 22L10 34z" />
         <path fill="#3a1c10" d="m15.5 15 8 6-7.5 6zM48.5 15l-8 6 7.5 6z" />
-        <path fill="#f6f2e8" d="M10 34c8-2 17 3 22 14 5-11 14-16 22-14L32 56z" />
+        <path
+          fill="#f6f2e8"
+          d="M10 34c8-2 17 3 22 14 5-11 14-16 22-14L32 56z"
+        />
         <g fill="none" stroke="#141414" strokeWidth="2.6" strokeLinecap="round">
           <path d="M18 32c2-2.5 5-2.5 7 0M39 32c2-2.5 5-2.5 7 0" />
         </g>
@@ -214,7 +232,10 @@ export const AVATARS: Record<string, { label: string; art: ReactNode }> = {
     art: (
       <>
         <path fill="#c8372d" d="M0 0h64v64H0z" />
-        <path fill="#f6f2e8" d="M12 10 26 18h12l14-8 1 24c0 12-9 19-21 19s-21-7-21-19z" />
+        <path
+          fill="#f6f2e8"
+          d="M12 10 26 18h12l14-8 1 24c0 12-9 19-21 19s-21-7-21-19z"
+        />
         <path fill="#f0a3a0" d="m16 16 6 4-6 6zM48 16l-6 4 6 6z" />
         <g fill="none" stroke="#141414" strokeWidth="2.4" strokeLinecap="round">
           <path d="M19 33c2-3 6-3 8 0M37 33c2-3 6-3 8 0M27 42c1 3 4 3 5 0 1 3 4 3 5 0" />

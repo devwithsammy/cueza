@@ -1,13 +1,16 @@
 import { AI_DIFFICULTIES, COMPUTER_DIFFICULTIES } from '@tamatsuki/engine';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import express, { type ErrorRequestHandler } from 'express';
+import express, {
+  type ErrorRequestHandler,
+  type Request,
+  type Response,
+} from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import path from 'node:path';
 import { pinoHttp } from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
-import { z } from 'zod';
 import { config } from './config';
 import { openApiSpec } from './docs/openapi';
 import { authMiddleware } from './lib/auth';
@@ -16,7 +19,6 @@ import { logger } from './lib/logger';
 import { mongooseErrorHandler } from './lib/mongoose-errors';
 import { makeLimiter } from './lib/rate-limit';
 import type { Redis } from './lib/redis';
-import { Waitlist } from './models/waitlist';
 import { adminRoutes } from './modules/admin/admin.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { leaderboardRoutes } from './modules/leaderboards/leaderboards';
@@ -36,12 +38,6 @@ export interface AppDeps {
   push: Push;
 }
 
-const waitlistBody = z.object({
-  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
-  // Honeypot: hidden in the form, so only bots fill it in
-  website: z.string().optional(),
-});
-
 export function createApp(deps: AppDeps) {
   const app = express();
   const mw = authMiddleware(deps.redis);
@@ -53,8 +49,26 @@ export function createApp(deps: AppDeps) {
   app.use(express.json({ limit: '20kb' }));
   app.use(cookieParser());
   app.use(
-    pinoHttp({
+    pinoHttp<Request, Response>({
       logger,
+      // Log only what identifies the request; the defaults dump every header.
+      serializers: {
+        req: (req) => ({
+          id: req.id,
+          method: req.method,
+          url: req.url,
+          remoteAddress: req.remoteAddress,
+        }),
+        res: (res) => ({ statusCode: res.statusCode }),
+      },
+      customLogLevel: (_req, res, error) => {
+        if (error || res.statusCode >= 500) return 'error';
+        return res.statusCode >= 400 ? 'warn' : 'info';
+      },
+      customSuccessMessage: (req, res, responseTime) =>
+        `${req.method} ${req.originalUrl} ${res.statusCode} ${Math.round(responseTime)}ms`,
+      customErrorMessage: (req, res, error) =>
+        `${req.method} ${req.originalUrl} ${res.statusCode} ${error.message}`,
       autoLogging: {
         ignore: (req) => req.url?.startsWith('/api/health') ?? false,
       },
@@ -109,34 +123,6 @@ export function createApp(deps: AppDeps) {
       shotClockSeconds: config.game.shotClockSeconds,
       reconnectGraceSeconds: config.game.reconnectGraceSeconds,
     });
-  });
-
-  // Kept from the waiting-list stage
-  const waitlistLimiter = makeLimiter(
-    deps.redis,
-    'waitlist',
-    15 * 60 * 1000,
-    10,
-  );
-  app.post('/api/waitlist', waitlistLimiter, async (req, res) => {
-    const parsed = waitlistBody.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ message: 'Please enter a valid email address.' });
-      return;
-    }
-    const { email, website } = parsed.data;
-    if (!website) {
-      try {
-        await Waitlist.updateOne(
-          { email },
-          { $setOnInsert: { email } },
-          { upsert: true },
-        );
-      } catch (error) {
-        if ((error as { code?: number }).code !== 11000) throw error;
-      }
-    }
-    res.status(201).json({ message: "You're on the list!" });
   });
 
   app.use('/api/auth', authRoutes(deps.redis, mw));

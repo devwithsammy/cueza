@@ -86,7 +86,6 @@ export const openApiSpec = {
   servers: [{ url: `${config.publicApiUrl}/api` }],
   tags: [
     { name: 'System', description: 'Health and public configuration' },
-    { name: 'Waitlist', description: 'Pre-launch waiting list' },
     { name: 'Auth', description: 'Accounts, sessions and passwords' },
     { name: 'Users', description: 'Player profiles' },
     { name: 'Matches', description: 'Match history' },
@@ -335,36 +334,6 @@ export const openApiSpec = {
               reconnectGraceSeconds: int(),
             }),
           ),
-        },
-      },
-    },
-
-    // ── Waitlist ──
-    '/waitlist': {
-      post: {
-        tags: ['Waitlist'],
-        summary: 'Join the waiting list',
-        description:
-          'Idempotent: joining twice with the same email still returns 201. Limited to 10 requests per 15 minutes.',
-        requestBody: body(
-          obj(
-            {
-              email: str({ format: 'email', maxLength: 254 }),
-              website: str({
-                description:
-                  'Honeypot field. Leave empty; bots that fill it are silently ignored.',
-              }),
-            },
-            ['email'],
-          ),
-        ),
-        responses: {
-          '201': json(
-            ref('Message'),
-            'Added (message: "You\'re on the list!")',
-          ),
-          '400': json(ref('Message'), 'Invalid email'),
-          '429': resp('TooManyRequests'),
         },
       },
     },

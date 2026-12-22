@@ -31,7 +31,7 @@ Requirements: Node.js 20.19+ (22 recommended), Docker.
 
 ```bash
 # 1. One-time: this repo now uses npm workspaces. If you have node_modules folders
-#    left inside backend/ or frontend/ from the waiting-list version, delete them,
+#    left inside backend/ or frontend/ from an older checkout, delete them,
 #    along with the old backend/package-lock.json and frontend/package-lock.json.
 npm install                        # at the repository root
 
@@ -272,5 +272,3 @@ Everything in the spec is implemented and wired together. Known limits:
 - **Linting:** no ESLint config was present in the original project and none has been added (`next lint` was removed in Next.js 16). Type-checking is clean in all packages.
 - **Glicko-2:** the interface and data field are ready, but only Elo is implemented.
 - **Optional LLM coaching** and post-match analysis are not implemented; gameplay AI is entirely computational, as specified.
-
-The waiting-list endpoint (`POST /api/waitlist`) and signup collection from the first version are kept. The landing page still offers a launch-news signup.

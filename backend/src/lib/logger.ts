@@ -6,6 +6,7 @@ export const logger = pino({
   redact: [
     'req.headers.authorization',
     'req.headers.cookie',
+    'res.headers["set-cookie"]',
     '*.password',
     '*.passwordHash',
     '*.token',
@@ -15,7 +16,12 @@ export const logger = pino({
     : {
         transport: {
           target: 'pino-pretty',
-          options: { singleLine: true, translateTime: 'HH:MM:ss' },
+          options: {
+            singleLine: true,
+            translateTime: 'SYS:HH:MM:ss',
+            // Request lines already carry method, URL, status and time.
+            ignore: 'pid,hostname,req,res,responseTime',
+          },
         },
       }),
 });

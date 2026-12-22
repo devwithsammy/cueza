@@ -3,7 +3,6 @@
 import { DemoTable } from '@/components/game/DemoTable';
 import { Logo } from '@/components/Logo';
 import { ButtonLink } from '@/components/ui/Button';
-import { WaitlistForm } from '@/components/WaitlistForm';
 import { site } from '@/lib/site';
 import { useAuth } from '@/lib/stores/auth';
 import { motion } from 'framer-motion';
@@ -113,14 +112,13 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="mx-auto mt-24 flex max-w-7xl flex-col gap-8 border-t border-ink-800 px-4 py-12 sm:px-6 md:flex-row md:items-start md:justify-between">
+      <footer className="mx-auto mt-24 max-w-7xl border-t border-ink-800 px-4 py-12 sm:px-6">
         <div>
           <Logo />
           <p className="mt-3 text-sm text-ink-400">
             {site.name} is {site.meaning}.
           </p>
         </div>
-        <WaitlistForm />
       </footer>
     </div>
   );

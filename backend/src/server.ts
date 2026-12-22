@@ -10,7 +10,6 @@ import { logger } from './lib/logger';
 import { createRedis } from './lib/redis';
 import { verifyAccessToken } from './lib/tokens';
 import { PlayerProfile, User } from './models/user';
-import { Waitlist } from './models/waitlist';
 import { MatchmakingService } from './modules/matchmaking/matchmaking.service';
 import {
   gateway as matchGateway,
@@ -30,7 +29,6 @@ async function main() {
   await Promise.all(
     mongoose.modelNames().map((name) => mongoose.model(name).init()),
   );
-  await Waitlist.init();
 
   const redis = createRedis('main');
   const pub = createRedis('pub');

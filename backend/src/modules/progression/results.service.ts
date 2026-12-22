@@ -107,7 +107,7 @@ async function createMatch(room: Room) {
         startedAt: new Date(),
       },
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: 'after' },
   );
   return { matchId: String(doc._id) };
 }
@@ -297,7 +297,7 @@ async function finalize(input: FinalizeInput): Promise<RoomResult> {
           }),
         },
       },
-      { new: true, session },
+      { returnDocument: 'after', session },
     );
     if (!doc) return null;
     // Daily progress is stored on the profile together with the rewards.

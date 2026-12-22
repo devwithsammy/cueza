@@ -10,7 +10,7 @@ async function main() {
   const user = await User.findOneAndUpdate(
     who.includes('@') ? { email: who } : { usernameLower: who },
     { $set: { role: 'admin' } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!user) throw new Error(`No user ${who}`);
   console.log(

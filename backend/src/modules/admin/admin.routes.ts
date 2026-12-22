@@ -152,7 +152,7 @@ export function adminRoutes(deps: {
             body.status === 'suspended' ? (body.reason ?? null) : null,
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!user) throw notFound('User not found.');
     if (body.status === 'suspended') {
@@ -255,7 +255,7 @@ export function adminRoutes(deps: {
           resolvedBy: oid(req.user!.sub),
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!report) throw notFound('Report not found.');
     res.json({ id: String(report._id), status: report.status });

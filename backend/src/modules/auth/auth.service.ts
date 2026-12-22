@@ -244,7 +244,7 @@ export async function verifyEmail(token: string) {
         emailVerifyExpires: null,
       },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!user)
     throw badRequest(

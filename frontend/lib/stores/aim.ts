@@ -2,6 +2,14 @@
 
 import { create } from 'zustand';
 
+/** Every turn starts at half power. */
+export const DEFAULT_POWER = 0.5;
+/** The softest shot a player can take. */
+export const MIN_POWER = 0.02;
+
+export const clampPower = (power: number) =>
+  Math.max(MIN_POWER, Math.min(1, power));
+
 /** The local player's shot being prepared. Nothing here is authoritative; it becomes a shot request. */
 interface AimStore {
   angle: number;
@@ -17,7 +25,7 @@ interface AimStore {
 
 export const useAim = create<AimStore>((set) => ({
   angle: 0,
-  power: 0,
+  power: DEFAULT_POWER,
   spin: { side: 0, top: 0 },
   cueBall: null,
   placed: false,
@@ -25,7 +33,7 @@ export const useAim = create<AimStore>((set) => ({
   set: (patch) => set(patch),
   resetForTurn: () =>
     set({
-      power: 0,
+      power: DEFAULT_POWER,
       spin: { side: 0, top: 0 },
       cueBall: null,
       placed: false,

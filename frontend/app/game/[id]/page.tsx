@@ -16,7 +16,7 @@ import { Spinner } from '@/components/ui/bits';
 import { sounds } from '@/game/sound';
 import { errorMessage } from '@/lib/api';
 import { connectSocket, request, SocketError } from '@/lib/socket';
-import { useAim } from '@/lib/stores/aim';
+import { clampPower, DEFAULT_POWER, useAim } from '@/lib/stores/aim';
 import { useAuth } from '@/lib/stores/auth';
 import { useGame } from '@/lib/stores/game';
 import { useNotifications } from '@/lib/stores/notifications';
@@ -41,7 +41,7 @@ const FOUL_LABEL: Record<string, string> = {
 
 export default function GamePage() {
   return (
-    <AppShell wide>
+    <AppShell full>
       <GameRoom />
     </AppShell>
   );
@@ -60,6 +60,7 @@ function GameRoom() {
   const [settled, setSettled] = useState(true);
   const [confirmConcede, setConfirmConcede] = useState(false);
   const [rematchBusy, setRematchBusy] = useState(false);
+  const shotPending = useRef(false);
   const lastAimSent = useRef(0);
 
   const sync = useCallback(async () => {
@@ -328,18 +329,19 @@ function GameRoom() {
     const s = useGame.getState();
     const g = s.room?.game;
     const a = useAim.getState();
-    if (!g || !s.room || shooting) return;
+    if (!g || !s.room || shotPending.current) return;
     if (g.ballInHand && (!a.placed || !a.cueBall)) {
       s.toast('Place the cue ball first.');
       return;
     }
     const shot = {
       angle: a.angle,
-      power: Math.max(0.02, a.power),
+      power: clampPower(a.power),
       spin: a.spin,
       ...(g.ballInHand ? { cueBall: a.cueBall! } : {}),
     };
     const shotId = crypto.randomUUID();
+    shotPending.current = true;
     setShooting(true);
     const attempt = async (retries: number): Promise<void> => {
       try {
@@ -362,9 +364,10 @@ function GameRoom() {
       }
     };
     await attempt(3);
-    useAim.getState().set({ power: 0 });
+    useAim.getState().set({ power: DEFAULT_POWER });
+    shotPending.current = false;
     setShooting(false);
-  }, [roomId, shooting, sync]);
+  }, [roomId, sync]);
 
   if (loadError && !room) {
     return (
@@ -408,35 +411,39 @@ function GameRoom() {
   const ended = room.status === 'COMPLETED' || room.status === 'ABANDONED';
 
   return (
-    <div className="space-y-4">
+    <>
       <Toasts />
-      <div className="flex flex-wrap items-stretch gap-3">
-        <PlayerPanel
-          player={p0}
-          game={game}
-          active={!ended && game.turn === 0}
-          deadline={p0.kind === 'human' ? room.shotDeadline : null}
-          isMe={mySeat === 0}
-          align="left"
-        />
-        <PlayerPanel
-          player={p1}
-          game={game}
-          active={!ended && game.turn === 1}
-          deadline={p1.kind === 'human' ? room.shotDeadline : null}
-          isMe={mySeat === 1}
-          align="right"
-        />
-      </div>
-      <GameStatusLine room={room} mySeat={mySeat} />
+      {/* Desktop: the table takes all the room it can, the rest goes in a side column. */}
+      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_17rem] lg:grid-rows-[auto_1fr] lg:gap-5">
+        <div className="min-w-0 space-y-3 md:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-1">
+          <div className="flex flex-wrap items-stretch gap-3 lg:flex-col lg:flex-nowrap">
+            <PlayerPanel
+              player={p0}
+              game={game}
+              active={!ended && game.turn === 0}
+              deadline={p0.kind === 'human' ? room.shotDeadline : null}
+              isMe={mySeat === 0}
+              align="left"
+            />
+            <PlayerPanel
+              player={p1}
+              game={game}
+              active={!ended && game.turn === 1}
+              deadline={p1.kind === 'human' ? room.shotDeadline : null}
+              isMe={mySeat === 1}
+              align="right"
+            />
+          </div>
+          <GameStatusLine room={room} mySeat={mySeat} />
+        </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_auto_20rem]">
-        <div className="min-w-0">
+        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <GameTable
             mySeat={mySeat}
             canShoot={canShoot}
             showGuide={showGuide}
             onAimChange={sendAim}
+            onShoot={shoot}
           />
           <div className="mx-auto mt-4 max-w-xl space-y-3 md:hidden">
             <FineAim
@@ -461,11 +468,11 @@ function GameRoom() {
             <p className="mt-3 hidden text-center text-xs text-ink-400 md:block">
               {game.ballInHand && !placed
                 ? 'Click to place the cue ball.'
-                : 'Move the mouse to aim · ←/→ fine-tune · drag the power bar down and release to shoot (or ↑/↓ then Space)'}
+                : 'Move to aim · click to shoot · ↑/↓ power · ←/→ fine-tune'}
             </p>
           )}
         </div>
-        <div className="hidden md:flex md:justify-center xl:block">
+        <div className="hidden md:block lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <ShotControls
             enabled={canShoot}
             needsPlacement={needsPlacement}
@@ -473,10 +480,14 @@ function GameRoom() {
             orientation="vertical"
           />
         </div>
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3 md:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-2">
           {room.players.some(
             (p) => p.kind === 'human' && p.userId !== myId,
-          ) && <ChatPanel roomId={roomId} myId={myId} />}
+          ) && (
+            <div className="h-80">
+              <ChatPanel roomId={roomId} myId={myId} />
+            </div>
+          )}
           {!ended && mySeat !== null && (
             <div className="panel flex items-center justify-between gap-3 p-3 text-sm">
               {confirmConcede ? (
@@ -548,7 +559,7 @@ function GameRoom() {
           }}
         />
       )}
-    </div>
+    </>
   );
 
   function announce(outcome: ShotOutcome, shooter: Seat) {

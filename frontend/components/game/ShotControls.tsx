@@ -1,11 +1,13 @@
 'use client';
 
-import { useAim } from '@/lib/stores/aim';
-import { useEffect, useRef } from 'react';
+import { clampPower, MIN_POWER, useAim } from '@/lib/stores/aim';
+import { useRef } from 'react';
+import { Button } from '../ui/Button';
 
 /**
- * Power meter and spin selector. Drag the cue handle down to pull back, and
- * release to shoot. Keyboard: ↑/↓ power, Space or Enter to shoot.
+ * Power meter and spin selector. The meter only sets the power: a mouse shoots
+ * by clicking the table, and touch screens get a Shoot button. Keyboard input
+ * lives in GameTable, because this component is mounted once per layout.
  */
 export function ShotControls({
   enabled,
@@ -21,59 +23,36 @@ export function ShotControls({
   const power = useAim((s) => s.power);
   const charging = useAim((s) => s.charging);
   const trackRef = useRef<HTMLDivElement>(null);
-  const shootRef = useRef(onShoot);
-  shootRef.current = onShoot;
   const ready = enabled && !needsPlacement;
 
   const setFromPointer = (e: React.PointerEvent) => {
     const rect = trackRef.current!.getBoundingClientRect();
     const raw =
       orientation === 'vertical'
-        ? (e.clientY - rect.top) / rect.height
+        ? (rect.bottom - e.clientY) / rect.height
         : (e.clientX - rect.left) / rect.width;
-    useAim.getState().set({ power: Math.max(0, Math.min(1, raw)) });
+    useAim.getState().set({ power: clampPower(raw) });
   };
-
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (
-        !ready ||
-        (e.target as HTMLElement)?.tagName === 'INPUT' ||
-        (e.target as HTMLElement)?.tagName === 'TEXTAREA'
-      )
-        return;
-      const a = useAim.getState();
-      if (e.key === 'ArrowUp')
-        a.set({ power: Math.min(1, a.power + (e.shiftKey ? 0.1 : 0.02)) });
-      else if (e.key === 'ArrowDown')
-        a.set({ power: Math.max(0, a.power - (e.shiftKey ? 0.1 : 0.02)) });
-      else if ((e.key === ' ' || e.key === 'Enter') && a.power >= 0.02)
-        shootRef.current();
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [ready]);
 
   const vertical = orientation === 'vertical';
   return (
     <div
-      className={`flex items-center gap-4 ${vertical ? 'flex-col' : 'flex-row'}`}
+      className={`flex items-center gap-4 ${vertical ? 'flex-col' : 'flex-wrap'}`}
     >
       <div
-        className={`flex items-center gap-2 ${vertical ? 'flex-col' : 'flex-row-reverse'}`}
+        className={`flex items-center gap-2 ${vertical ? 'flex-col' : 'min-w-0 flex-1 flex-row-reverse'}`}
       >
         <span className="label">Power</span>
         <div
           ref={trackRef}
           role="slider"
-          aria-label="Shot power: drag to pull back, release to shoot"
-          aria-valuemin={0}
+          aria-label="Shot power"
+          aria-orientation={orientation}
+          aria-valuemin={MIN_POWER * 100}
           aria-valuemax={100}
           aria-valuenow={Math.round(power * 100)}
           tabIndex={ready ? 0 : -1}
-          className={`relative touch-none overflow-hidden rounded-full border border-ink-700 bg-ink-900 ${vertical ? 'h-64 w-11' : 'h-11 w-full min-w-48'} ${ready ? 'cursor-grab active:cursor-grabbing' : 'opacity-40'}`}
+          className={`relative touch-none overflow-hidden rounded-full border border-ink-700 bg-ink-900 ${vertical ? 'h-64 w-11 lg:h-80' : 'h-11 min-w-0 flex-1'} ${ready ? 'cursor-grab active:cursor-grabbing' : 'opacity-40'}`}
           onPointerDown={(e) => {
             if (!ready) return;
             (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -81,30 +60,33 @@ export function ShotControls({
             setFromPointer(e);
           }}
           onPointerMove={(e) => charging && setFromPointer(e)}
-          onPointerUp={() => {
-            if (!charging) return;
-            const p = useAim.getState().power;
-            useAim.getState().set({ charging: false });
-            if (p >= 0.02) shootRef.current();
-          }}
-          onPointerCancel={() =>
-            useAim.getState().set({ charging: false, power: 0 })
-          }
+          onPointerUp={() => useAim.getState().set({ charging: false })}
+          onPointerCancel={() => useAim.getState().set({ charging: false })}
         >
           <div
-            className="absolute bg-gradient-to-b from-felt-500 via-brass-500 to-danger"
+            className={`absolute from-felt-500 via-brass-500 to-danger ${vertical ? 'bg-gradient-to-t' : 'bg-gradient-to-r'}`}
             style={
               vertical
-                ? { left: 0, right: 0, top: 0, height: `${power * 100}%` }
+                ? { left: 0, right: 0, bottom: 0, height: `${power * 100}%` }
                 : { top: 0, bottom: 0, left: 0, width: `${power * 100}%` }
             }
           />
-          <div className="num absolute inset-0 flex items-center justify-center text-xs font-bold text-white mix-blend-difference">
+          <div className="num absolute inset-0 flex items-center justify-center text-xs font-bold text-white [text-shadow:0_0_4px_#000,0_1px_2px_#000]">
             {Math.round(power * 100)}
           </div>
         </div>
       </div>
       <SpinPicker enabled={ready} />
+      <div className="hidden w-full any-pointer-coarse:block">
+        <Button
+          variant="primary"
+          className="w-full"
+          disabled={!ready}
+          onClick={onShoot}
+        >
+          Shoot
+        </Button>
+      </div>
     </div>
   );
 }

@@ -10,7 +10,7 @@ import {
   VIEW_W,
   type Scene,
 } from '@/game/render';
-import { useAim } from '@/lib/stores/aim';
+import { clampPower, useAim } from '@/lib/stores/aim';
 import { useGame } from '@/lib/stores/game';
 import {
   BALL_RADIUS,
@@ -32,19 +32,33 @@ interface Props {
     power: number;
     cueBall?: { x: number; y: number };
   }): void;
+  onShoot(): void;
 }
 
 /**
- * The table canvas. Mouse: move to aim, click the cue ball (with ball in hand)
- * to pick it up and click again to place it. Touch: drag anywhere to point the
- * cue. Arrow keys fine-tune the aim (hold Shift for bigger steps).
+ * The table canvas. Mouse: move to aim, click to shoot. With ball in hand, click
+ * to place the cue ball, or click it again to pick it back up. Touch: drag
+ * anywhere to point the cue. Keyboard: ←/→ fine-tune the aim and ↑/↓ set the
+ * power (hold Shift for bigger steps), Space or Enter shoots.
  */
-export function GameTable({ mySeat, canShoot, showGuide, onAimChange }: Props) {
+export function GameTable({
+  mySeat,
+  canShoot,
+  showGuide,
+  onAimChange,
+  onShoot,
+}: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const vpRef = useRef(fitViewport(800, 400, 1));
-  const propsRef = useRef({ mySeat, canShoot, showGuide, onAimChange });
-  propsRef.current = { mySeat, canShoot, showGuide, onAimChange };
+  const propsRef = useRef({
+    mySeat,
+    canShoot,
+    showGuide,
+    onAimChange,
+    onShoot,
+  });
+  propsRef.current = { mySeat, canShoot, showGuide, onAimChange, onShoot };
 
   // Render loop
   useEffect(() => {
@@ -55,7 +69,12 @@ export function GameTable({ mySeat, canShoot, showGuide, onAimChange }: Props) {
 
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const maxH = window.innerHeight * 0.72;
+      // Fill the window below the table's top edge, leaving room for the hint line
+      const top = wrap.getBoundingClientRect().top + window.scrollY;
+      const maxH = Math.max(
+        window.innerHeight * 0.72,
+        window.innerHeight - top - 48,
+      );
       const width = Math.min(wrap.clientWidth, maxH * (VIEW_W / VIEW_H));
       const vp = fitViewport(width, width * (VIEW_H / VIEW_W), dpr);
       canvas.width = Math.round(vp.width * dpr);
@@ -178,7 +197,13 @@ export function GameTable({ mySeat, canShoot, showGuide, onAimChange }: Props) {
       });
     };
 
+    let mouse = { x: 0, y: 0 };
+    // After a keyboard fine-tune, ignore the tiny movement a click causes so it
+    // does not snap the aim back to the pointer.
+    let hold: { x: number; y: number } | null = null;
+
     const move = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY };
       const g = game();
       if (!g || !active()) return;
       const p = pos(e);
@@ -187,6 +212,10 @@ export function GameTable({ mySeat, canShoot, showGuide, onAimChange }: Props) {
         a.set({ cueBall: clampTable(p) });
       } else {
         if (e.pointerType !== 'mouse' && e.buttons === 0) return;
+        if (hold && e.pointerType === 'mouse') {
+          if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) < 8) return;
+          hold = null;
+        }
         const c = cuePos(g);
         if (Math.hypot(p.x - c.x, p.y - c.y) < BALL_RADIUS * 1.5) return;
         a.set({ angle: Math.atan2(p.y - c.y, p.x - c.x) });
@@ -195,6 +224,7 @@ export function GameTable({ mySeat, canShoot, showGuide, onAimChange }: Props) {
     };
 
     const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
       const g = game();
       if (!g || !active()) return;
       const p = pos(e);
@@ -214,17 +244,39 @@ export function GameTable({ mySeat, canShoot, showGuide, onAimChange }: Props) {
           return;
         }
       }
+      if (e.pointerType === 'mouse') {
+        // Shoot exactly what the guide shows
+        propsRef.current.onShoot();
+        return;
+      }
       canvas.setPointerCapture(e.pointerId);
       move(e);
     };
 
     const key = (e: KeyboardEvent) => {
-      if (!active() || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+      const g = game();
+      const target = e.target as HTMLElement | null;
+      if (!g || !active() || target?.closest?.('input, textarea, select'))
+        return;
       const a = useAim.getState();
-      const step = e.shiftKey ? 0.02 : 0.0025;
-      if (e.key === 'ArrowLeft') a.set({ angle: a.angle - step });
-      else if (e.key === 'ArrowRight') a.set({ angle: a.angle + step });
+      if (g.ballInHand && !a.placed) return;
+      if (e.key === ' ' || e.key === 'Enter') {
+        // Let a focused button or link keep its own Space/Enter
+        if (e.repeat || target?.closest?.('button, a')) return;
+        e.preventDefault();
+        propsRef.current.onShoot();
+        return;
+      }
+      const turn = e.shiftKey ? 0.02 : 0.0025;
+      const pull = e.shiftKey ? 0.2 : 0.05;
+      if (e.key === 'ArrowLeft') a.set({ angle: a.angle - turn });
+      else if (e.key === 'ArrowRight') a.set({ angle: a.angle + turn });
+      else if (e.key === 'ArrowUp')
+        a.set({ power: clampPower(a.power + pull) });
+      else if (e.key === 'ArrowDown')
+        a.set({ power: clampPower(a.power - pull) });
       else return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') hold = mouse;
       e.preventDefault();
       emit();
     };

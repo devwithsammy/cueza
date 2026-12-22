@@ -22,10 +22,13 @@ const NAV = [
 export function AppShell({
   children,
   wide = false,
+  full = false,
   bare = false,
 }: {
   children: ReactNode;
   wide?: boolean;
+  /** Use the whole window width with slim padding (the game table). */
+  full?: boolean;
   bare?: boolean;
 }) {
   const { status, profile, user } = useAuth();
@@ -88,7 +91,7 @@ export function AppShell({
         </div>
       )}
       <main
-        className={`mx-auto w-full flex-1 px-4 pb-24 pt-8 sm:px-6 md:pb-12 ${wide ? 'max-w-7xl' : 'max-w-6xl'}`}
+        className={`mx-auto w-full flex-1 px-4 pb-24 sm:px-6 ${full ? 'pt-4 md:pb-4' : `pt-8 md:pb-12 ${wide ? 'max-w-7xl' : 'max-w-6xl'}`}`}
       >
         {children}
       </main>

@@ -17,6 +17,7 @@ interface NotificationStore {
   activeRoomId: string | null;
   load(): Promise<void>;
   add(n: AppNotification): void;
+  remove(ids: string[]): void;
   markRead(): Promise<void>;
   setActiveRoom(id: string | null): void;
 }
@@ -34,6 +35,14 @@ export const useNotifications = create<NotificationStore>((set, get) => ({
   },
   add(n) {
     set({ items: [n, ...get().items].slice(0, 40), unread: get().unread + 1 });
+  },
+  remove(ids) {
+    const { items, unread } = get();
+    const gone = items.filter((i) => ids.includes(i.id));
+    set({
+      items: items.filter((i) => !ids.includes(i.id)),
+      unread: Math.max(0, unread - gone.filter((i) => !i.read).length),
+    });
   },
   async markRead() {
     if (get().unread === 0) return;

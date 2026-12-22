@@ -1,6 +1,7 @@
 'use client';
 
 import { AppShell } from '@/components/AppShell';
+import { FriendActions, type FriendsData } from '@/components/FriendActions';
 import { MatchRow } from '@/components/MatchRow';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import {
@@ -16,7 +17,7 @@ import {
 import { api, errorMessage } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
 import { useAuth } from '@/lib/stores/auth';
-import type { MatchSummary, Profile } from '@/lib/types';
+import type { MatchSummary, PlayerCard, Profile } from '@/lib/types';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 
@@ -39,6 +40,13 @@ function ProfileView() {
   const matches = useApi<{ matches: MatchSummary[] }>(
     p ? `/api/matches?userId=${p.userId}` : null,
   );
+  const friends = useApi<FriendsData>(
+    p && p.userId !== me.id ? '/api/social/friends' : null,
+    15000,
+  );
+  const blocks = useApi<{ blocked: PlayerCard[] }>(
+    p && p.userId !== me.id ? '/api/social/blocks' : null,
+  );
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
@@ -46,6 +54,8 @@ function ProfileView() {
   if (loading && !data) return <Spinner />;
   if (error || !p) return <ErrorText>{error || 'Player not found.'}</ErrorText>;
   const isMe = p.userId === me.id;
+  const blocksReady = !!(blocks.data || blocks.error);
+  const blocked = !!blocks.data?.blocked.some((b) => b.userId === p.userId);
 
   const act = async (fn: () => Promise<unknown>, done: string) => {
     setErr('');
@@ -56,6 +66,8 @@ function ProfileView() {
     } catch (e) {
       setErr(errorMessage(e));
     }
+    // Also after an error: it usually means the other player changed something
+    await Promise.all([friends.reload(), blocks.reload()]);
   };
 
   return (
@@ -94,39 +106,37 @@ function ProfileView() {
             </>
           ) : (
             <>
-              <Button
-                variant="primary"
-                onClick={() =>
-                  act(
-                    () =>
-                      api('/api/social/friends/requests', {
-                        method: 'POST',
-                        body: { username: p.username },
-                      }),
-                    'Friend request sent.',
-                  )
-                }
-              >
-                Add friend
-              </Button>
+              {blocksReady && !blocked && (
+                <FriendActions data={friends.data} player={p} act={act} />
+              )}
               <ButtonLink href={`/stats?u=${p.username}`}>
                 Statistics
               </ButtonLink>
-              <Button
-                variant="ghost"
-                onClick={() =>
-                  act(
-                    () =>
-                      api('/api/social/blocks', {
-                        method: 'POST',
-                        body: { userId: p.userId },
-                      }),
-                    'Player blocked.',
-                  )
-                }
-              >
-                Block
-              </Button>
+              {blocksReady && (
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    blocked
+                      ? act(
+                          () =>
+                            api(`/api/social/blocks/${p.userId}`, {
+                              method: 'DELETE',
+                            }),
+                          'Player unblocked.',
+                        )
+                      : act(
+                          () =>
+                            api('/api/social/blocks', {
+                              method: 'POST',
+                              body: { userId: p.userId },
+                            }),
+                          'Player blocked.',
+                        )
+                  }
+                >
+                  {blocked ? 'Unblock' : 'Block'}
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 onClick={() => setReportOpen(!reportOpen)}

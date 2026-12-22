@@ -163,7 +163,7 @@ When a player disconnects, the other player is notified and a grace timer starts
 | `room:create {visibility}` · `room:create-solo {mode, difficulty}` · `room:join {roomId \| code}` · `room:leave` · `room:sync` · `room:rejoin {token}` · `room:rematch` · `rooms:list` | `room:update` · `room:cancelled` · `room:rematch` · `room:resume` |
 | `player:ready` | `game:start` · `game:turn` · `game:state` |
 | `game:aim` (relayed, throttled) · `game:shoot` · `game:concede` | `game:aim` · `game:shot` · `game:ball-pocketed` · `game:foul` · `game:bot-thinking` · `game:completed` |
-| `chat:message` · `invite:send` | `chat:message` · `invite:received` · `notification` · `player:disconnect` · `player:reconnect` |
+| `chat:message` · `invite:send` | `chat:message` · `invite:received` · `notification` · `notification:removed` · `player:disconnect` · `player:reconnect` |
 
 Every event is validated with zod and rate-limited per user in Redis. Exceeding limits records an integrity flag.
 

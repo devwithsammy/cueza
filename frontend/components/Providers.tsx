@@ -31,12 +31,16 @@ export function Providers({ children }: { children: ReactNode }) {
     notifications.load().catch(() => undefined);
     const onNotification = (n: AppNotification) =>
       useNotifications.getState().add(n);
+    const onRemoved = ({ ids }: { ids: string[] }) =>
+      useNotifications.getState().remove(ids);
     const onResume = ({ roomId }: { roomId: string }) =>
       useNotifications.getState().setActiveRoom(roomId);
     socket.on('notification', onNotification);
+    socket.on('notification:removed', onRemoved);
     socket.on('room:resume', onResume);
     return () => {
       socket.off('notification', onNotification);
+      socket.off('notification:removed', onRemoved);
       socket.off('room:resume', onResume);
     };
   }, [status]);

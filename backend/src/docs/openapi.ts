@@ -786,6 +786,8 @@ export const openApiSpec = {
       delete: {
         tags: ['Social'],
         summary: 'Remove a friend (or cancel a request)',
+        description:
+          'Cancelling a request also removes its notification for the other player.',
         security: bearer,
         parameters: [pathParam('userId')],
         responses: {

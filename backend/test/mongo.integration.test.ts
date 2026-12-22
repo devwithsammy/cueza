@@ -10,6 +10,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { Match } from '../src/models/match';
+import { Friendship, Notification } from '../src/models/social';
 import { PlayerProfile, Session, User } from '../src/models/user';
 import { gateway } from '../src/modules/progression/results.service';
 import type { Room } from '../src/modules/rooms/types';
@@ -20,6 +21,7 @@ const uri = process.env.TEST_MONGODB_URI;
 describe.skipIf(!uri)('MongoDB integration', () => {
   const redis = new Redis(REDIS_URL);
   let app: ReturnType<typeof createApp>;
+  const pushed: unknown[][] = [];
 
   beforeAll(async () => {
     await mongoose.connect(uri!);
@@ -33,7 +35,7 @@ describe.skipIf(!uri)('MongoDB integration', () => {
       rooms: stub,
       matchmaking: stub,
       presence: { onlineMap: async () => ({}) } as never,
-      push: () => undefined,
+      push: (...args) => pushed.push(args),
     });
   });
   beforeEach(async () => {
@@ -125,6 +127,48 @@ describe.skipIf(!uri)('MongoDB integration', () => {
       );
       expect((await pick('/uploads/x.png')).status).toBe(400);
       expect((await pick(null)).body.profile.avatar).toBeNull();
+    });
+
+    it('takes the notification away when a friend request is cancelled', async () => {
+      const join = async (username: string) => {
+        const res = await request(app)
+          .post('/api/auth/register')
+          .send({
+            username,
+            email: `${username}@example.com`,
+            password: 'chalk1234',
+          });
+        return {
+          id: res.body.user.id as string,
+          auth: `Bearer ${res.body.accessToken}`,
+        };
+      };
+      const ann = await join('ann');
+      const ben = await join('ben');
+      const add = () =>
+        request(app)
+          .post('/api/social/friends/requests')
+          .set('Authorization', ann.auth)
+          .send({ username: 'ben' });
+      const notices = () =>
+        Notification.countDocuments({ userId: ben.id, type: 'friend-request' });
+
+      expect((await add()).status).toBe(201);
+      expect(await notices()).toBe(1);
+      await request(app)
+        .delete(`/api/social/friends/${ben.id}`)
+        .set('Authorization', ann.auth);
+      expect(await Friendship.countDocuments()).toBe(0);
+      expect(await notices()).toBe(0);
+      expect(pushed.at(-1)).toMatchObject([ben.id, 'notification:removed']);
+
+      // Blocking someone with an open request clears it too
+      await add();
+      await request(app)
+        .post('/api/social/blocks')
+        .set('Authorization', ann.auth)
+        .send({ userId: ben.id });
+      expect(await notices()).toBe(0);
     });
 
     it('rotates refresh tokens and revokes the family when an old token is replayed', async () => {

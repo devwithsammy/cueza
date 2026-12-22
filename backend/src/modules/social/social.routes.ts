@@ -33,6 +33,27 @@ export async function notify(
   });
 }
 
+/**
+ * End whatever is between two players: a friendship, or a request that was
+ * never answered. An unanswered request takes its notification with it, so the
+ * recipient is not asked to respond to something that no longer exists.
+ */
+async function endFriendship(push: Push, a: string, b: string) {
+  const f = await Friendship.findOneAndDelete({ pairKey: pairKeyOf(a, b) });
+  if (f?.status !== 'pending') return;
+  const notices = await Notification.find({
+    userId: f.recipientId,
+    type: 'friend-request',
+    'data.userId': String(f.requesterId),
+  })
+    .select('_id')
+    .lean();
+  if (!notices.length) return;
+  const ids = notices.map((n) => n._id);
+  await Notification.deleteMany({ _id: { $in: ids } });
+  push(String(f.recipientId), 'notification:removed', { ids: ids.map(String) });
+}
+
 const oid = (id: string) => {
   if (!Types.ObjectId.isValid(id)) throw badRequest('Unknown player.');
   return new Types.ObjectId(id);
@@ -193,9 +214,11 @@ export function socialRoutes(
   });
 
   r.delete('/friends/:userId', async (req, res) => {
-    await Friendship.deleteOne({
-      pairKey: pairKeyOf(req.user!.sub, String(oid(String(req.params.userId)))),
-    });
+    await endFriendship(
+      push,
+      req.user!.sub,
+      String(oid(String(req.params.userId))),
+    );
     res.json({ removed: true });
   });
 
@@ -220,7 +243,7 @@ export function socialRoutes(
       { $setOnInsert: {} },
       { upsert: true },
     );
-    await Friendship.deleteOne({ pairKey: pairKeyOf(req.user!.sub, userId) });
+    await endFriendship(push, req.user!.sub, userId);
     res.status(201).json({ blocked: true });
   });
 

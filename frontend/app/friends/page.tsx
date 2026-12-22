@@ -1,6 +1,7 @@
 'use client';
 
 import { AppShell } from '@/components/AppShell';
+import { FriendActions, type FriendsData } from '@/components/FriendActions';
 import { Button } from '@/components/ui/Button';
 import {
   Avatar,
@@ -16,12 +17,6 @@ import type { PlayerCard } from '@/lib/types';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 
-interface FriendRow {
-  id: string;
-  status: string;
-  player: PlayerCard;
-}
-
 export default function FriendsPage() {
   return (
     <AppShell>
@@ -31,11 +26,10 @@ export default function FriendsPage() {
 }
 
 function Friends() {
-  const { data, error, loading, reload } = useApi<{
-    friends: FriendRow[];
-    incoming: FriendRow[];
-    outgoing: FriendRow[];
-  }>('/api/social/friends', 15000);
+  const { data, error, loading, reload } = useApi<FriendsData>(
+    '/api/social/friends',
+    15000,
+  );
   const blocks = useApi<{ blocked: PlayerCard[] }>('/api/social/blocks');
   const [results, setResults] = useState<PlayerCard[] | null>(null);
   const [msg, setMsg] = useState('');
@@ -70,8 +64,6 @@ function Friends() {
       setErr(errorMessage(e2));
     }
   };
-
-  const friendIds = new Set(data?.friends.map((f) => f.player?.userId));
 
   return (
     <div>
@@ -163,7 +155,14 @@ function Friends() {
                 {data.outgoing.map((r) => (
                   <li key={r.id} className="flex items-center gap-3 py-3">
                     <PlayerLine p={r.player} />
-                    <span className="text-xs text-ink-400">Pending</span>
+                    {r.player && (
+                      <FriendActions
+                        data={data}
+                        player={r.player}
+                        size="sm"
+                        act={act}
+                      />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -194,23 +193,7 @@ function Friends() {
                 {results.map((p) => (
                   <li key={p.userId} className="flex items-center gap-2">
                     <PlayerLine p={p} />
-                    {!friendIds.has(p.userId) && (
-                      <Button
-                        size="sm"
-                        onClick={() =>
-                          act(
-                            () =>
-                              api('/api/social/friends/requests', {
-                                method: 'POST',
-                                body: { username: p.username },
-                              }),
-                            'Request sent.',
-                          )
-                        }
-                      >
-                        Add
-                      </Button>
-                    )}
+                    <FriendActions data={data} player={p} size="sm" act={act} />
                   </li>
                 ))}
               </ul>

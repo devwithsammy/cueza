@@ -51,48 +51,40 @@ describe.skipIf(!uri)('MongoDB integration', () => {
 
   describe('authentication', () => {
     it('registers, rejects duplicates and weak passwords, and logs in', async () => {
-      const reg = await request(app)
-        .post('/api/auth/register')
-        .send({
-          username: 'Cue_Ball',
-          email: 'cue@example.com',
-          password: 'chalk1234',
-        });
+      const reg = await request(app).post('/api/auth/register').send({
+        username: 'Cue_Ball',
+        email: 'cue@example.com',
+        password: 'chalk1234',
+      });
       expect(reg.status).toBe(201);
       expect(reg.body.accessToken).toBeTruthy();
       expect(reg.body.user).not.toHaveProperty('passwordHash');
 
       expect(
         (
-          await request(app)
-            .post('/api/auth/register')
-            .send({
-              username: 'cue_ball',
-              email: 'x@example.com',
-              password: 'chalk1234',
-            })
+          await request(app).post('/api/auth/register').send({
+            username: 'cue_ball',
+            email: 'x@example.com',
+            password: 'chalk1234',
+          })
         ).status,
       ).toBe(409);
       expect(
         (
-          await request(app)
-            .post('/api/auth/register')
-            .send({
-              username: 'other',
-              email: 'cue@example.com',
-              password: 'chalk1234',
-            })
+          await request(app).post('/api/auth/register').send({
+            username: 'other',
+            email: 'cue@example.com',
+            password: 'chalk1234',
+          })
         ).status,
       ).toBe(409);
       expect(
         (
-          await request(app)
-            .post('/api/auth/register')
-            .send({
-              username: 'weak',
-              email: 'w@example.com',
-              password: 'short',
-            })
+          await request(app).post('/api/auth/register').send({
+            username: 'weak',
+            email: 'w@example.com',
+            password: 'short',
+          })
         ).status,
       ).toBe(400);
 
@@ -116,14 +108,31 @@ describe.skipIf(!uri)('MongoDB integration', () => {
       expect((await request(app).get('/api/users/me')).status).toBe(401);
     });
 
+    it('lets a player choose a listed avatar and nothing else', async () => {
+      const reg = await request(app).post('/api/auth/register').send({
+        username: 'picker',
+        email: 'pick@example.com',
+        password: 'chalk1234',
+      });
+      const pick = (avatar: unknown) =>
+        request(app)
+          .patch('/api/users/me')
+          .set('Authorization', `Bearer ${reg.body.accessToken}`)
+          .send({ avatar });
+      expect((await pick('fox')).body.profile.avatar).toBe('fox');
+      expect((await User.findOne({ usernameLower: 'picker' }))!.avatar).toBe(
+        'fox',
+      );
+      expect((await pick('/uploads/x.png')).status).toBe(400);
+      expect((await pick(null)).body.profile.avatar).toBeNull();
+    });
+
     it('rotates refresh tokens and revokes the family when an old token is replayed', async () => {
-      const reg = await request(app)
-        .post('/api/auth/register')
-        .send({
-          username: 'rotator',
-          email: 'rot@example.com',
-          password: 'chalk1234',
-        });
+      const reg = await request(app).post('/api/auth/register').send({
+        username: 'rotator',
+        email: 'rot@example.com',
+        password: 'chalk1234',
+      });
       const first = cookieOf(reg);
       const csrf = { 'X-Requested-With': 'tamatsuki' };
 
@@ -164,13 +173,11 @@ describe.skipIf(!uri)('MongoDB integration', () => {
     });
 
     it('verifies email and resets passwords with single-use tokens', async () => {
-      await request(app)
-        .post('/api/auth/register')
-        .send({
-          username: 'forgetful',
-          email: 'f@example.com',
-          password: 'chalk1234',
-        });
+      await request(app).post('/api/auth/register').send({
+        username: 'forgetful',
+        email: 'f@example.com',
+        password: 'chalk1234',
+      });
       expect(
         (
           await request(app)

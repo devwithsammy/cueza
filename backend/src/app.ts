@@ -8,7 +8,6 @@ import express, {
 } from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
-import path from 'node:path';
 import { pinoHttp } from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
 import { config } from './config';
@@ -75,17 +74,6 @@ export function createApp(deps: AppDeps) {
     }),
   );
   app.use('/api', makeLimiter(deps.redis, 'api', 60 * 1000, 300));
-
-  // Uploaded avatars; served cross-origin so the web app can display them.
-  app.use(
-    '/uploads',
-    helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }),
-    express.static(path.resolve(config.uploadsDir), {
-      maxAge: '7d',
-      index: false,
-      dotfiles: 'deny',
-    }),
-  );
 
   // API documentation (Swagger UI). Off in production unless API_DOCS=1.
   if (config.docsEnabled) {
@@ -158,20 +146,14 @@ export function createApp(deps: AppDeps) {
         .json({ message: error.message, code: error.code });
       return;
     }
-    if (error?.code === 'LIMIT_FILE_SIZE') {
-      res.status(413).json({ message: 'That file is too large (max 1 MB).' });
-      return;
-    }
     const status =
       typeof error?.status === 'number' && error.status < 500
         ? error.status
         : 500;
     if (status === 500) req.log?.error({ err: error }, 'Unhandled error');
-    res
-      .status(status)
-      .json({
-        message: status === 500 ? 'Something went wrong.' : 'Invalid request.',
-      });
+    res.status(status).json({
+      message: status === 500 ? 'Something went wrong.' : 'Invalid request.',
+    });
   };
   app.use(mongooseErrorHandler);
   app.use(errorHandler);

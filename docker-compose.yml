@@ -43,7 +43,6 @@ services:
       COOKIE_SECURE: '0'
       LOG_LEVEL: info
     ports: ['4002:4002']
-    volumes: ['uploads:/app/backend/uploads']
 
   web:
     build:
@@ -56,4 +55,3 @@ services:
 volumes:
   mongo-data:
   redis-data:
-  uploads:

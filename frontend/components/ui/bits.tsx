@@ -1,5 +1,5 @@
-import { assetUrl } from '@/lib/config';
 import type { ReactNode } from 'react';
+import { AVATARS } from './avatars';
 
 const RANK_STYLES: Record<string, string> = {
   Rookie: 'text-ink-300 border-ink-600',
@@ -34,12 +34,13 @@ export function Avatar({
   size = 40,
   online,
 }: {
+  /** Avatar id from AVATARS. Anything else falls back to initials. */
   src?: string | null;
   name: string;
   size?: number;
   online?: boolean;
 }) {
-  const url = assetUrl(src);
+  const avatar = src ? AVATARS[src] : undefined;
   const initials =
     name
       .replace(/[^a-zA-Z0-9]/g, '')
@@ -50,13 +51,14 @@ export function Avatar({
       className="relative inline-flex shrink-0"
       style={{ width: size, height: size }}
     >
-      {url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={url}
-          alt=""
-          className="size-full rounded-full object-cover ring-1 ring-ink-700"
-        />
+      {avatar ? (
+        <svg
+          viewBox="0 0 64 64"
+          className="size-full rounded-full ring-1 ring-ink-700"
+          aria-hidden
+        >
+          {avatar.art}
+        </svg>
       ) : (
         <span
           className="flex size-full items-center justify-center rounded-full bg-gradient-to-br from-felt-700 to-felt-950 font-semibold text-brass-200 ring-1 ring-ink-700"

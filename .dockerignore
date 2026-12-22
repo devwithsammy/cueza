@@ -3,6 +3,5 @@
 **/dist
 **/.env
 **/.env.local
-**/uploads
 **/coverage
 .git

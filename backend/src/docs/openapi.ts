@@ -1,4 +1,5 @@
 import { config } from '../config';
+import { AVATAR_IDS } from '../modules/users/avatars';
 
 /**
  * OpenAPI 3.0 description of the Tamatsuki REST API, served by Swagger UI at /api/docs
@@ -548,6 +549,7 @@ export const openApiSpec = {
         requestBody: body(
           obj({
             displayName: str({ minLength: 2, maxLength: 32 }),
+            avatar: nullable(str({ enum: [...AVATAR_IDS, null] })),
             preferredMode: str({ enum: ['online', 'computer', 'ai'] }),
             settings: ref('Settings'),
           }),
@@ -556,37 +558,6 @@ export const openApiSpec = {
           '200': json(obj({ profile: ref('Profile') })),
           '400': resp('BadRequest'),
           ...authErrors,
-          '429': resp('TooManyRequests'),
-        },
-      },
-    },
-    '/users/me/avatar': {
-      post: {
-        tags: ['Users'],
-        summary: 'Upload an avatar',
-        description:
-          'PNG, JPEG or WebP, up to 1 MB. The file type is checked from its contents.',
-        security: bearer,
-        requestBody: {
-          required: true,
-          content: {
-            'multipart/form-data': {
-              schema: obj({ avatar: str({ format: 'binary' }) }, ['avatar']),
-            },
-          },
-        },
-        responses: {
-          '200': json(
-            obj({
-              avatar: str({
-                example:
-                  '/uploads/avatars/665f1c2e9b1d4a0012345678-a1b2c3d4e5f6.png',
-              }),
-            }),
-          ),
-          '400': resp('BadRequest'),
-          ...authErrors,
-          '413': json(ref('Error'), 'File too large'),
           '429': resp('TooManyRequests'),
         },
       },

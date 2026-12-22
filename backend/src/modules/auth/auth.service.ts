@@ -13,9 +13,9 @@ import {
   unauthorized,
 } from '../../lib/errors';
 import { logger } from '../../lib/logger';
-import { sendMail } from '../../lib/mailer';
 import { signAccessToken } from '../../lib/tokens';
 import { PlayerProfile, Session, User } from '../../models/user';
+import { mailer } from '../mailer/mailer.service';
 
 export interface ClientInfo {
   ip: string;
@@ -74,18 +74,22 @@ export async function register(
     usernameLower,
     displayName: user.username,
   });
-  await sendVerificationEmail(user.email, verifyToken);
+  await sendVerificationEmail(user, verifyToken);
   return issueSession(user, client);
 }
 
-async function sendVerificationEmail(email: string, token: string) {
-  const link = `${config.appUrl}/verify-email?token=${encodeURIComponent(token)}`;
+async function sendVerificationEmail(
+  user: { email: string; username: string },
+  token: string,
+) {
+  const verifyUrl = `${config.appUrl}/verify-email?token=${encodeURIComponent(token)}`;
   try {
-    await sendMail(
-      email,
-      'Verify your Tamatsuki account',
-      `Welcome to Tamatsuki!\n\nConfirm your email address: ${link}\n\nThe link is valid for 48 hours.`,
-    );
+    await mailer.sendMail({
+      to: user.email,
+      subject: 'Verify your Tamatsuki account',
+      templateKey: 'verify-email',
+      context: { username: user.username, verifyUrl, expiresIn: '48 hours' },
+    });
   } catch (error) {
     logger.error({ err: error }, 'Failed to send verification email');
   }
@@ -257,7 +261,7 @@ export async function resendVerification(userId: string) {
   user.emailVerifyTokenHash = sha256(token);
   user.emailVerifyExpires = new Date(Date.now() + 48 * 3600 * 1000);
   await user.save();
-  await sendVerificationEmail(user.email, token);
+  await sendVerificationEmail(user, token);
 }
 
 /** Always succeeds from the caller's point of view, so it cannot be used to discover registered emails. */
@@ -268,13 +272,14 @@ export async function forgotPassword(email: string) {
   user.passwordResetTokenHash = sha256(token);
   user.passwordResetExpires = new Date(Date.now() + 3600 * 1000);
   await user.save();
-  const link = `${config.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
+  const resetUrl = `${config.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
   try {
-    await sendMail(
-      user.email,
-      'Reset your Tamatsuki password',
-      `Reset your password: ${link}\n\nThe link is valid for one hour. If you did not ask for this, ignore this email.`,
-    );
+    await mailer.sendMail({
+      to: user.email,
+      subject: 'Reset your Tamatsuki password',
+      templateKey: 'reset-password',
+      context: { username: user.username, resetUrl, expiresIn: '1 hour' },
+    });
   } catch (error) {
     logger.error({ err: error }, 'Failed to send password reset email');
   }

@@ -50,7 +50,9 @@ npm run dev:frontend               # http://localhost:3002
 **Make yourself an admin:** register in the web app, then run
 `npm run make-admin -w backend -- <username-or-email>` and sign in again.
 
-**Emails:** if `SMTP_URL` is not set, verification and password-reset emails are written to the API log, so you can click the links locally. In production, SMTP is required.
+**Emails:** if `SMTP_URL` is not set, verification and password-reset emails are written to the API log, so you can click the links locally. In production, SMTP is required. Each email is a Handlebars template (HTML + plain text) in `backend/src/modules/mailer/template`, registered in `compiled-templates.ts` and sent with `mailer.sendMail({ to, subject, templateKey, context })`.
+
+**Avatars:** players pick from a built-in set; nothing is uploaded. To add one, add its id to `backend/src/modules/users/avatars.ts` and its artwork to `frontend/components/ui/avatars.tsx`.
 
 ---
 
@@ -227,7 +229,6 @@ Bot games are scaled by difficulty. The amounts are configurable in the admin ar
 - Reusing a rotated refresh token revokes the whole session family.
 - Email verification and password reset use single-use hashed tokens.
 - Users can list and revoke their sessions, or sign out everywhere.
-- Avatars are checked by magic bytes and limited to 1 MB.
 
 ---
 
@@ -251,13 +252,12 @@ Fouls are a scratch, no contact, wrong ball first, no rail after contact, an ill
    - Behind a proxy: `TRUST_PROXY=1`.
    - Over HTTPS: `COOKIE_SECURE=1`.
    - Set `COOKIE_DOMAIN` when the web app and API are on sibling subdomains.
-4. **Avatars:** they are written to `UPLOADS_DIR`. With several instances, mount a shared volume there, or swap the write in `users.routes.ts` for object storage (S3/GCS).
-5. **Web:** build `frontend/Dockerfile` with `--build-arg NEXT_PUBLIC_API_URL=https://api.your-domain`.
-6. **Health checks:**
+4. **Web:** build `frontend/Dockerfile` with `--build-arg NEXT_PUBLIC_API_URL=https://api.your-domain`.
+5. **Health checks:**
    - `GET /api/health` is liveness.
    - `GET /api/ready` checks MongoDB and Redis, for readiness.
    - SIGTERM shuts down gracefully: it stops timers and matchmaking, then closes sockets, HTTP, MongoDB and Redis.
-7. **Logs** are structured JSON (pino), with authorisation headers, cookies and passwords redacted.
+6. **Logs** are structured JSON (pino), with authorisation headers, cookies and passwords redacted.
 
 ---
 
@@ -268,7 +268,6 @@ Everything in the spec is implemented and wired together. Known limits:
 - **MongoDB integration tests** (`backend/test/mongo.integration.test.ts`) were written but have **not yet been run**. The environment this was built in had no MongoDB server. Run them with the command in [Tests](#tests). The Redis and Socket.IO suites, and the full engine suite, do pass.
 - **Browser end-to-end tests:** complete games are tested end to end at the Socket.IO level (two real clients, real server, real Redis). There is no Playwright suite that drives the web UI against a full stack yet.
 - **Rules:** called pockets, three-foul loss and the re-rack option on an illegal break are not implemented (see above).
-- **Avatars** use local disk; multi-instance deployments need a shared volume or object storage (see deployment step 4).
 - **Linting:** no ESLint config was present in the original project and none has been added (`next lint` was removed in Next.js 16). Type-checking is clean in all packages.
 - **Glicko-2:** the interface and data field are ready, but only Elo is implemented.
 - **Optional LLM coaching** and post-match analysis are not implemented; gameplay AI is entirely computational, as specified.

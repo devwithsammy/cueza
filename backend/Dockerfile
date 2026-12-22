@@ -21,7 +21,6 @@ COPY --from=build /app/engine/package.json engine/
 COPY --from=build /app/engine/dist engine/dist
 COPY --from=build /app/backend/package.json backend/
 COPY --from=build /app/backend/dist backend/dist
-RUN mkdir -p /app/backend/uploads && chown -R node:node /app/backend/uploads
 USER node
 WORKDIR /app/backend
 EXPOSE 4002

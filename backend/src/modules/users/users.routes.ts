@@ -1,14 +1,8 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
-import multer from 'multer';
-import { randomBytes } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { z } from 'zod';
-import { config } from '../../config';
 import type { authMiddleware } from '../../lib/auth';
-import { badRequest, notFound } from '../../lib/errors';
-import { logger } from '../../lib/logger';
+import { notFound } from '../../lib/errors';
 import { makeLimiter } from '../../lib/rate-limit';
 import type { Redis } from '../../lib/redis';
 import { parse } from '../../lib/validate';
@@ -18,25 +12,7 @@ import { publicUser } from '../auth/auth.service';
 import { getEconomySettings } from '../progression/settings.service';
 import { xpForLevel } from '../progression/xp';
 import type { Presence } from '../social/presence';
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 1024 * 1024, files: 1 },
-});
-
-/** Detect the real image type from its first bytes; the client-supplied MIME type is not trusted. */
-function sniffImage(buf: Buffer): 'png' | 'jpg' | 'webp' | null {
-  if (buf.length > 8 && buf.readUInt32BE(0) === 0x89504e47) return 'png';
-  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)
-    return 'jpg';
-  if (
-    buf.length > 12 &&
-    buf.toString('ascii', 0, 4) === 'RIFF' &&
-    buf.toString('ascii', 8, 12) === 'WEBP'
-  )
-    return 'webp';
-  return null;
-}
+import { AVATAR_IDS } from './avatars';
 
 export const escapeRegex = (s: string) =>
   s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -99,6 +75,8 @@ export function usersRoutes(
     const body = parse(
       z.object({
         displayName: z.string().trim().min(2).max(32).optional(),
+        /** null goes back to initials */
+        avatar: z.enum(AVATAR_IDS).nullable().optional(),
         preferredMode: z.enum(['online', 'computer', 'ai']).optional(),
         settings: z
           .object({
@@ -115,45 +93,19 @@ export function usersRoutes(
     if (body.preferredMode) set.preferredMode = body.preferredMode;
     for (const [k, v] of Object.entries(body.settings ?? {}))
       set[`settings.${k}`] = v;
+    if (body.avatar !== undefined) {
+      set.avatar = body.avatar;
+      await User.updateOne(
+        { _id: new Types.ObjectId(req.user!.sub) },
+        { $set: { avatar: body.avatar } },
+      );
+    }
     await PlayerProfile.updateOne(
       { userId: new Types.ObjectId(req.user!.sub) },
       { $set: set },
     );
     res.json({ profile: await profileView(req.user!.sub) });
   });
-
-  r.post(
-    '/me/avatar',
-    mw.requireAuth,
-    writeLimiter,
-    upload.single('avatar'),
-    async (req, res) => {
-      const file = req.file;
-      if (!file) throw badRequest('Choose an image to upload.');
-      const kind = sniffImage(file.buffer);
-      if (!kind) throw badRequest('Avatars must be PNG, JPEG or WebP images.');
-      const dir = path.resolve(config.uploadsDir, 'avatars');
-      await mkdir(dir, { recursive: true });
-      const name = `${req.user!.sub}-${randomBytes(6).toString('hex')}.${kind}`;
-      await writeFile(path.join(dir, name), file.buffer);
-      const url = `/uploads/avatars/${name}`;
-      const user = await User.findById(req.user!.sub);
-      if (!user) throw notFound();
-      const previous = user.avatar;
-      user.avatar = url;
-      await user.save();
-      await PlayerProfile.updateOne(
-        { userId: user._id },
-        { $set: { avatar: url } },
-      );
-      if (previous?.startsWith('/uploads/avatars/')) {
-        await unlink(path.join(dir, path.basename(previous))).catch((error) =>
-          logger.warn({ err: error }, 'Could not delete old avatar'),
-        );
-      }
-      res.json({ avatar: url });
-    },
-  );
 
   r.get('/search', mw.requireAuth, async (req, res) => {
     const { q } = parse(

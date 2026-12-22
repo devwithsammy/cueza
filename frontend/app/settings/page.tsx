@@ -3,13 +3,14 @@
 import { AppShell } from '@/components/AppShell';
 import { Field } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
+import { AVATARS } from '@/components/ui/avatars';
 import { Avatar, ErrorText, PageHeader, timeAgo } from '@/components/ui/bits';
 import { api, errorMessage } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
 import { useAuth } from '@/lib/stores/auth';
 import type { PlayerSettings } from '@/lib/types';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 
 export default function SettingsPage() {
   return (
@@ -40,7 +41,6 @@ function useAction() {
 function Settings() {
   const { profile, user, settings, reloadMe, logout } = useAuth();
   const router = useRouter();
-  const fileRef = useRef<HTMLInputElement>(null);
   const profileAct = useAction();
   const avatarAct = useAction();
   const prefsAct = useAction();
@@ -70,6 +70,15 @@ function Settings() {
       await reloadMe();
     });
   };
+  // Old uploaded avatars are no longer shown, so they count as initials
+  const currentAvatar =
+    profile.avatar && AVATARS[profile.avatar] ? profile.avatar : null;
+  const chooseAvatar = (avatar: string | null) =>
+    avatarAct.run(async () => {
+      await api('/api/users/me', { method: 'PATCH', body: { avatar } });
+      await reloadMe();
+      return 'Avatar updated.';
+    });
   const savePref = (patch: Partial<PlayerSettings>) =>
     prefsAct.run(async () => {
       await api('/api/users/me', {
@@ -85,38 +94,34 @@ function Settings() {
 
       <section className="panel p-6">
         <h2 className="font-semibold">Profile</h2>
-        <div className="mt-5 flex items-center gap-5">
-          <Avatar src={profile.avatar} name={profile.displayName} size={72} />
-          <div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const body = new FormData();
-                body.append('avatar', file);
-                void avatarAct.run(async () => {
-                  await api('/api/users/me/avatar', { method: 'POST', body });
-                  await reloadMe();
-                  return 'Avatar updated.';
-                });
-                e.target.value = '';
-              }}
-            />
-            <Button
-              onClick={() => fileRef.current?.click()}
-              loading={avatarAct.busy}
-            >
-              Upload avatar
-            </Button>
-            <p className="mt-1.5 text-xs text-ink-400">
-              PNG, JPEG or WebP, up to 1 MB.
-            </p>
+        <div className="mt-5 flex flex-col gap-5 sm:flex-row">
+          <Avatar src={profile.avatar} name={profile.displayName} size={88} />
+          <div className="min-w-0 flex-1">
+            <div className="label">Choose your avatar</div>
+            <div className="mt-3 flex flex-wrap gap-2.5">
+              {[null, ...Object.keys(AVATARS)].map((id) => {
+                const label = id ? AVATARS[id].label : 'My initials';
+                const selected = id === currentAvatar;
+                return (
+                  <button
+                    key={id ?? 'initials'}
+                    type="button"
+                    title={label}
+                    aria-label={label}
+                    aria-pressed={selected}
+                    disabled={avatarAct.busy}
+                    onClick={() => !selected && chooseAvatar(id)}
+                    className={`rounded-full p-0.5 ring-2 transition-shadow ${selected ? 'ring-brass-400' : 'ring-transparent hover:ring-ink-600'}`}
+                  >
+                    <Avatar src={id} name={profile.displayName} size={48} />
+                  </button>
+                );
+              })}
+            </div>
             {avatarAct.msg && (
-              <p className="text-xs text-felt-400">{avatarAct.msg}</p>
+              <p className="mt-2 text-xs text-felt-400" role="status">
+                {avatarAct.msg}
+              </p>
             )}
             <ErrorText>{avatarAct.err}</ErrorText>
           </div>

@@ -12,9 +12,9 @@ import {
 } from '@/components/ui/bits';
 import { api, errorMessage } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
+import { useRouter } from '@/lib/navigation';
 import { useAuth } from '@/lib/stores/auth';
 import type { MatchSummary } from '@/lib/types';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 const TABS = [

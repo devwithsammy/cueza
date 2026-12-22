@@ -10,11 +10,13 @@ import {
   ResultOverlay,
   Toasts,
 } from '@/components/game/RoomParts';
+import { ShotClockBar } from '@/components/game/ShotClockBar';
 import { FineAim, ShotControls } from '@/components/game/ShotControls';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/bits';
 import { sounds } from '@/game/sound';
 import { errorMessage } from '@/lib/api';
+import { useRouter } from '@/lib/navigation';
 import { connectSocket, request, SocketError } from '@/lib/socket';
 import { clampPower, DEFAULT_POWER, useAim } from '@/lib/stores/aim';
 import { useAuth } from '@/lib/stores/auth';
@@ -27,7 +29,7 @@ import {
   type Seat,
   type ShotOutcome,
 } from '@tamatsuki/engine';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const FOUL_LABEL: Record<string, string> = {
@@ -409,6 +411,11 @@ function GameRoom() {
 
   const [p0, p1] = room.players;
   const ended = room.status === 'COMPLETED' || room.status === 'ABANDONED';
+  // Bots have no shot clock, and it only starts once the balls stop
+  const clockDeadline =
+    !ended && !playback && room.players[game.turn].kind === 'human'
+      ? room.shotDeadline
+      : null;
 
   return (
     <>
@@ -444,7 +451,15 @@ function GameRoom() {
             showGuide={showGuide}
             onAimChange={sendAim}
             onShoot={shoot}
-          />
+          >
+            {clockDeadline && (
+              <ShotClockBar
+                key={clockDeadline}
+                deadline={clockDeadline}
+                totalSeconds={room.shotClockSeconds}
+              />
+            )}
+          </GameTable>
           <div className="mx-auto mt-4 max-w-xl space-y-3 md:hidden">
             <FineAim
               enabled={canShoot && (!game.ballInHand || placed)}

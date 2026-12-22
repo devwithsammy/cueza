@@ -4,9 +4,10 @@ import { AppShell } from '@/components/AppShell';
 import { Button } from '@/components/ui/Button';
 import { ErrorText, PageHeader } from '@/components/ui/bits';
 import { errorMessage } from '@/lib/api';
+import { useRouter } from '@/lib/navigation';
 import { request } from '@/lib/socket';
 import type { Room } from '@/lib/types';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent } from 'react';
 
 export default function PrivateRoomPage() {

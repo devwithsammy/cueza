@@ -4,9 +4,10 @@ import { AuthCard, Field } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { ErrorText } from '@/components/ui/bits';
 import { errorMessage } from '@/lib/api';
+import { useRouter } from '@/lib/navigation';
 import { useAuth } from '@/lib/stores/auth';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
 
 function LoginForm() {

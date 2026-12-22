@@ -13,9 +13,10 @@ import {
 } from '@/components/ui/bits';
 import { errorMessage } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
+import { useRouter } from '@/lib/navigation';
 import { request } from '@/lib/socket';
 import type { Room, RoomPlayer } from '@/lib/types';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
 interface PublicRoom {

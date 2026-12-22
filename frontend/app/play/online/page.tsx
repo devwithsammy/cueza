@@ -4,10 +4,10 @@ import { AppShell } from '@/components/AppShell';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { ErrorText, PageHeader, RankBadge } from '@/components/ui/bits';
 import { errorMessage } from '@/lib/api';
+import { useRouter } from '@/lib/navigation';
 import { connectSocket, request } from '@/lib/socket';
 import { useAuth } from '@/lib/stores/auth';
 import { motion } from 'framer-motion';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 type Status = {

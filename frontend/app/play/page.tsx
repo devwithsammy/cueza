@@ -1,12 +1,14 @@
 'use client';
 
 import { AppShell } from '@/components/AppShell';
-import { Button, ButtonLink } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { ErrorText, PageHeader } from '@/components/ui/bits';
 import { errorMessage } from '@/lib/api';
+import { useRouter } from '@/lib/navigation';
 import { request } from '@/lib/socket';
 import type { Room } from '@/lib/types';
-import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 
 const COMPUTER = [
@@ -105,17 +107,21 @@ function Play() {
         subtitle="Online games earn rating. Every completed game earns XP."
       />
       <div className="grid gap-4 md:grid-cols-3">
-        <ButtonLink
+        {/* A link to matchmaking, not a selectable mode, so it never looks selected */}
+        <Link
           href="/play/online"
-          size="lg"
-          variant="primary"
-          className="h-auto flex-col items-start gap-1 rounded-2xl p-6 text-left"
+          className="rounded-2xl border border-ink-800 bg-ink-900 p-6 text-left transition-colors hover:border-ink-600"
         >
-          <span className="font-display text-2xl">Online</span>
-          <span className="whitespace-normal text-sm font-normal opacity-80">
+          <span className="flex items-center justify-between font-display text-2xl">
+            Online
+            <span aria-hidden className="text-ink-400">
+              →
+            </span>
+          </span>
+          <span className="mt-1 block text-sm text-ink-400">
             Ranked or casual matchmaking
           </span>
-        </ButtonLink>
+        </Link>
         {(['computer', 'ai'] as const).map((m) => (
           <button
             key={m}

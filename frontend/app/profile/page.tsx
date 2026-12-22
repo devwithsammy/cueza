@@ -2,8 +2,8 @@
 
 import { AppShell } from '@/components/AppShell';
 import { Spinner } from '@/components/ui/bits';
+import { useRouter } from '@/lib/navigation';
 import { useAuth } from '@/lib/stores/auth';
-import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 export default function MyProfileRedirect() {

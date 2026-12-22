@@ -1,6 +1,7 @@
 import { Providers } from '@/components/Providers';
 import { site } from '@/lib/site';
 import type { Metadata, Viewport } from 'next';
+import NextTopLoader from 'nextjs-toploader';
 import type { ReactNode } from 'react';
 // Self-hosted variable fonts (no request to a third-party font CDN at build or run time)
 import '@fontsource-variable/fraunces';
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <NextTopLoader color="#cfaa62" height={3} showSpinner={false} />
         <Providers>{children}</Providers>
       </body>
     </html>

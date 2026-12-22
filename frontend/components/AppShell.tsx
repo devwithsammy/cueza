@@ -1,10 +1,11 @@
 'use client';
 
+import { useRouter } from '@/lib/navigation';
 import { useAuth } from '@/lib/stores/auth';
 import { useNotifications } from '@/lib/stores/notifications';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Logo } from './Logo';
 import { Avatar, RankBadge, Spinner, timeAgo } from './ui/bits';

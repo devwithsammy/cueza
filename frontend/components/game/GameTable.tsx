@@ -21,7 +21,7 @@ import {
   type GameState,
   type Seat,
 } from '@tamatsuki/engine';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 interface Props {
   mySeat: Seat | null;
@@ -33,6 +33,8 @@ interface Props {
     cueBall?: { x: number; y: number };
   }): void;
   onShoot(): void;
+  /** Drawn on top of the table, positioned against its edges. */
+  children?: ReactNode;
 }
 
 /**
@@ -47,6 +49,7 @@ export function GameTable({
   showGuide,
   onAimChange,
   onShoot,
+  children,
 }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -293,13 +296,16 @@ export function GameTable({
 
   return (
     <div ref={wrapRef} className="flex w-full justify-center">
-      <canvas
-        ref={canvasRef}
-        className={`block touch-none select-none rounded-[22px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.85)] ${canShoot ? 'cursor-crosshair' : 'cursor-default'}`}
-        aria-label="Pool table"
-        role="img"
-        tabIndex={0}
-      />
+      <div className="relative">
+        <canvas
+          ref={canvasRef}
+          className={`block touch-none select-none rounded-[22px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.85)] ${canShoot ? 'cursor-crosshair' : 'cursor-default'}`}
+          aria-label="Pool table"
+          role="img"
+          tabIndex={0}
+        />
+        {children}
+      </div>
     </div>
   );
 }

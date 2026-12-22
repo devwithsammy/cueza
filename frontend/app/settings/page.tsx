@@ -7,9 +7,9 @@ import { AVATARS } from '@/components/ui/avatars';
 import { Avatar, ErrorText, PageHeader, timeAgo } from '@/components/ui/bits';
 import { api, errorMessage } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
+import { useRouter } from '@/lib/navigation';
 import { useAuth } from '@/lib/stores/auth';
 import type { PlayerSettings } from '@/lib/types';
-import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 export default function SettingsPage() {

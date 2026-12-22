@@ -3,10 +3,10 @@
 import { DemoTable } from '@/components/game/DemoTable';
 import { Logo } from '@/components/Logo';
 import { ButtonLink } from '@/components/ui/Button';
+import { useRouter } from '@/lib/navigation';
 import { site } from '@/lib/site';
 import { useAuth } from '@/lib/stores/auth';
 import { motion } from 'framer-motion';
-import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 const MODES = [

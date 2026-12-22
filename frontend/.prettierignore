@@ -1,0 +1,8 @@
+node_modules
+.next
+out
+coverage
+next-env.d.ts
+
+# Generated and rewritten by `next dev`
+AGENTS.md

@@ -11,9 +11,13 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "vitest run"
   },
   "devDependencies": {
+    "prettier": "^3.10.2",
+    "prettier-plugin-organize-imports": "^4.3.0",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
   }

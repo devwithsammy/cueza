@@ -2,7 +2,8 @@ import 'dotenv/config';
 
 function required(name: string, fallback?: string): string {
   const value = process.env[name] ?? fallback;
-  if (value === undefined || value === '') throw new Error(`Missing required environment variable ${name}`);
+  if (value === undefined || value === '')
+    throw new Error(`Missing required environment variable ${name}`);
   return value;
 }
 
@@ -26,7 +27,9 @@ export const config = {
   /** Multi-document transactions need a replica set (docker compose runs one). */
   mongoTransactions: process.env.MONGO_TRANSACTIONS === '1',
   redisUrl: process.env.REDIS_URL ?? 'redis://127.0.0.1:6379',
-  corsOrigins: (process.env.CORS_ORIGIN ?? 'http://localhost:3002').split(',').map((o) => o.trim()),
+  corsOrigins: (process.env.CORS_ORIGIN ?? 'http://localhost:3002')
+    .split(',')
+    .map((o) => o.trim()),
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
   appUrl: process.env.APP_URL ?? 'http://localhost:3002',
   publicApiUrl: process.env.PUBLIC_API_URL ?? 'http://localhost:4002',
@@ -35,7 +38,9 @@ export const config = {
     accessTtlSeconds: Number(process.env.JWT_ACCESS_TTL ?? 900),
     refreshTtlDays: Number(process.env.REFRESH_TTL_DAYS ?? 30),
   },
-  cookieSecure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === '1' : isProd,
+  cookieSecure: process.env.COOKIE_SECURE
+    ? process.env.COOKIE_SECURE === '1'
+    : isProd,
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
   smtp: {
     url: process.env.SMTP_URL || '',
@@ -43,7 +48,7 @@ export const config = {
   },
   uploadsDir: process.env.UPLOADS_DIR ?? 'uploads',
   /** Serve Swagger UI at /api/docs. On by default outside production. */
-  docsEnabled: process.env.API_DOCS ? process.env.API_DOCS === '1' : !isProd,
+  docsEnabled: parseInt(process.env.API_DOCS ?? "0", 10) === 1 || !isProd,
   logLevel: process.env.LOG_LEVEL ?? (isProd ? 'info' : 'debug'),
   game: {
     shotClockSeconds: Number(process.env.SHOT_CLOCK_SECONDS ?? 45),

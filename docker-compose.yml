@@ -50,7 +50,10 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
-      args: { NEXT_PUBLIC_API_URL: 'http://localhost:4002' }
+      args:
+        NEXT_PUBLIC_API_URL: 'http://localhost:4002'
+        # The web container proxies /api over the compose network
+        API_PROXY_TARGET: 'http://api:4002'
     depends_on: [api]
     ports: ['3002:3002']
 

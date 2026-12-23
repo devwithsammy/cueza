@@ -2,7 +2,6 @@
 
 import { create } from 'zustand';
 import { api, ApiError, setTokenSource } from '../api';
-import { API_URL } from '../config';
 import type { PlayerSettings, Profile, User } from '../types';
 
 interface AuthState {
@@ -19,19 +18,38 @@ interface AuthState {
   setProfile(profile: Profile): void;
 }
 
+/** Waits between start-up attempts: long enough for a sleeping API to wake (about a minute). */
+const BOOT_RETRY_MS = [0, 1000, 2000, 4000, 8000, 15000, 15000, 15000, 15000];
+
+const requestRefresh = () =>
+  fetch('/api/auth/refresh', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'X-Requested-With': 'tamatsuki' },
+  });
+
+/**
+ * Refresh tokens work once, and the API ends the session if one is reused. All
+ * tabs share the cookie, so they take turns and each sends the latest token.
+ */
+async function refreshInTurn(): Promise<Response> {
+  // Web Locks are missing on plain-HTTP origins other than localhost
+  if (!navigator.locks) return requestRefresh();
+  return await navigator.locks.request('tamatsuki-refresh', requestRefresh);
+}
+
 let refreshing: Promise<string | null> | null = null;
 
-/** One refresh at a time: concurrent 401s share the same rotation request. */
+/**
+ * One refresh at a time: concurrent 401s share the same rotation request. Only
+ * a 401 means signed out; on any other failure the session is left alone.
+ */
 async function refreshAccessToken(): Promise<string | null> {
   if (!refreshing) {
     refreshing = (async () => {
       try {
-        const res = await fetch(`${API_URL}/api/auth/refresh`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'X-Requested-With': 'tamatsuki' },
-        });
-        if (!res.ok) {
+        const res = await refreshInTurn();
+        if (res.status === 401) {
           useAuth.setState({
             accessToken: null,
             user: null,
@@ -40,6 +58,7 @@ async function refreshAccessToken(): Promise<string | null> {
           });
           return null;
         }
+        if (!res.ok) return null;
         const data = await res.json();
         useAuth.setState({ accessToken: data.accessToken, user: data.user });
         return data.accessToken as string;
@@ -61,17 +80,22 @@ export const useAuth = create<AuthState>((set, get) => ({
   settings: null,
 
   async bootstrap() {
-    const token = await refreshAccessToken();
-    if (!token) {
-      set({ status: 'guest' });
-      return;
+    for (const delay of BOOT_RETRY_MS) {
+      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+      // Signed in through the form, or found to be signed out, in the meantime
+      if (get().status !== 'loading') return;
+      if (await refreshAccessToken()) {
+        try {
+          await get().reloadMe();
+          set({ status: 'authenticated' });
+          return;
+        } catch {
+          // Try again
+        }
+      }
+      if (get().status !== 'loading') return;
     }
-    try {
-      await get().reloadMe();
-      set({ status: 'authenticated' });
-    } catch {
-      set({ status: 'guest', accessToken: null, user: null });
-    }
+    set({ status: 'guest', accessToken: null, user: null });
   },
 
   async login(login, password) {

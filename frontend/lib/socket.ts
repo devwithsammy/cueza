@@ -1,7 +1,7 @@
 'use client';
 
 import { io, type Socket } from 'socket.io-client';
-import { API_URL } from './config';
+import { SOCKET_URL } from './config';
 import { refreshAccessToken, useAuth } from './stores/auth';
 
 let socket: Socket | null = null;
@@ -13,7 +13,7 @@ let socket: Socket | null = null;
  */
 export function getSocket(): Socket {
   if (socket) return socket;
-  socket = io(API_URL, {
+  socket = io(SOCKET_URL, {
     transports: ['websocket', 'polling'],
     autoConnect: false,
     reconnection: true,

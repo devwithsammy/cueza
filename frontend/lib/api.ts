@@ -1,5 +1,3 @@
-import { API_URL } from './config';
-
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -28,7 +26,7 @@ interface Options extends Omit<RequestInit, 'body'> {
 }
 
 /**
- * JSON fetch against the Tamatsuki API. Sends the in-memory access token and,
+ * JSON fetch against the Tamatsuki API, through this site's `/api` proxy. Sends the in-memory access token and,
  * if it has expired, refreshes it once (rotating the httpOnly refresh cookie)
  * and retries.
  */
@@ -39,7 +37,7 @@ export async function api<T = unknown>(
   const { body, noRetry, headers, ...rest } = options;
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const doFetch = (token: string | null) =>
-    fetch(`${API_URL}${path}`, {
+    fetch(path, {
       ...rest,
       credentials: 'include',
       headers: {

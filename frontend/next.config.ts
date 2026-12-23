@@ -1,5 +1,13 @@
 import type { NextConfig } from 'next';
 
+// Where this server reaches the API. Same as the public URL unless the two
+// differ, as in docker compose. Read at build time.
+const apiTarget = (
+  process.env.API_PROXY_TARGET ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  'http://localhost:4002'
+).replace(/\/+$/, '');
+
 const nextConfig: NextConfig = {
   // The shared engine package is compiled to CommonJS in ../engine/dist
   transpilePackages: ['@tamatsuki/engine'],
@@ -10,8 +18,12 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  allowedDevOrigins: ['192.168.0.180'],
+//   allowedDevOrigins: ['192.168.0.180'],
   poweredByHeader: false,
+  // Serve the API from this site's own origin, so browsers keep the refresh cookie
+  async rewrites() {
+    return [{ source: '/api/:path*', destination: `${apiTarget}/api/:path*` }];
+  },
   async headers() {
     return [
       {

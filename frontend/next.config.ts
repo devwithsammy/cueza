@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
       },
     },
   },
-//   allowedDevOrigins: ['192.168.0.180'],
+  //   allowedDevOrigins: ['192.168.0.180'],
   poweredByHeader: false,
   // Serve the API from this site's own origin, so browsers keep the refresh cookie
   async rewrites() {

@@ -1,3 +1,4 @@
+import { Analytics } from '@/components/Analytics';
 import { Providers } from '@/components/Providers';
 import { site } from '@/lib/site';
 import type { Metadata, Viewport } from 'next';
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <NextTopLoader color="#cfaa62" height={3} showSpinner={false} />
         <Providers>{children}</Providers>
+        <Analytics />
       </body>
     </html>
   );

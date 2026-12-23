@@ -29,7 +29,7 @@ export function makeLimiter(
   });
 }
 
-/** Fixed-window counter for socket events: returns false once `limit` is exceeded in `windowSeconds`. */
+/** Fixed-window counter for socket events and sign-ins: returns false once `limit` is exceeded in `windowSeconds`. */
 export async function allowEvent(
   redis: Redis,
   key: string,
@@ -43,4 +43,9 @@ export async function allowEvent(
     .expire(k, windowSeconds, 'NX')
     .exec()) as [[unknown, number], unknown];
   return count <= limit;
+}
+
+/** Forget what `allowEvent` has counted for `key`. */
+export async function clearEvent(redis: Redis, key: string): Promise<void> {
+  await redis.del(`rl:ev:${key}`);
 }

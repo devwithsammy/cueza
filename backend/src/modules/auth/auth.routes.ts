@@ -2,8 +2,9 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { config } from '../../config';
 import type { authMiddleware } from '../../lib/auth';
-import { badRequest } from '../../lib/errors';
-import { makeLimiter } from '../../lib/rate-limit';
+import { sha256 } from '../../lib/crypto';
+import { badRequest, tooManyRequests } from '../../lib/errors';
+import { allowEvent, clearEvent, makeLimiter } from '../../lib/rate-limit';
 import type { Redis } from '../../lib/redis';
 import { parse } from '../../lib/validate';
 import * as auth from './auth.service';
@@ -38,6 +39,14 @@ const loginSchema = z.object({
 });
 const tokenSchema = z.object({ token: z.string().min(10).max(200) });
 
+const LOGIN_ATTEMPTS = 10;
+const LOGIN_WINDOW_SECONDS = 15 * 60;
+/**
+ * Counted per submitted username/email, whether or not it exists, so the limit
+ * reveals neither which accounts exist nor which email belongs to a username.
+ */
+const loginKey = (login: string) => `login:${sha256(login.toLowerCase())}`;
+
 function client(req: Request): auth.ClientInfo {
   return {
     ip: req.ip ?? '',
@@ -69,6 +78,7 @@ function requireCsrfHeader(req: Request) {
 export function authRoutes(
   redis: Redis,
   mw: ReturnType<typeof authMiddleware>,
+  disconnectUser: (userId: string) => void,
 ) {
   const r = Router();
   const strict = makeLimiter(redis, 'auth', 15 * 60 * 1000, 20);
@@ -82,7 +92,16 @@ export function authRoutes(
   });
 
   r.post('/login', strict, async (req, res) => {
-    const out = await auth.login(parse(loginSchema, req.body), client(req));
+    const body = parse(loginSchema, req.body);
+    // Counted before the password is checked, so parallel guesses cannot slip
+    // through. Holds however many IPs the guesses come from.
+    const key = loginKey(body.login);
+    if (!(await allowEvent(redis, key, LOGIN_ATTEMPTS, LOGIN_WINDOW_SECONDS)))
+      throw tooManyRequests(
+        'Too many sign-in attempts. Wait 15 minutes or reset your password.',
+      );
+    const out = await auth.login(body, client(req));
+    await clearEvent(redis, key);
     setRefreshCookie(res, out.refreshToken);
     res.json({ accessToken: out.accessToken, user: out.user });
   });
@@ -119,6 +138,7 @@ export function authRoutes(
 
   r.post('/logout-all', mw.requireAuth, async (req, res) => {
     await auth.logoutAll(req.user!.sub);
+    disconnectUser(req.user!.sub);
     res.clearCookie(REFRESH_COOKIE, {
       path: '/api/auth',
       domain: config.cookieDomain,
@@ -163,7 +183,11 @@ export function authRoutes(
       tokenSchema.extend({ password: passwordSchema }),
       req.body,
     );
-    await auth.resetPassword(token, password);
+    const user = await auth.resetPassword(token, password);
+    disconnectUser(user.userId);
+    // The owner can sign in straight away, even if someone was guessing.
+    await clearEvent(redis, loginKey(user.email));
+    await clearEvent(redis, loginKey(user.usernameLower));
     res.json({ message: 'Password updated. Please sign in.' });
   });
 
@@ -176,6 +200,7 @@ export function authRoutes(
       req.body,
     );
     await auth.changePassword(req.user!.sub, current, password);
+    disconnectUser(req.user!.sub);
     res.clearCookie(REFRESH_COOKIE, {
       path: '/api/auth',
       domain: config.cookieDomain,

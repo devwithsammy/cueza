@@ -7,6 +7,7 @@ import { MatchmakingService } from '../src/modules/matchmaking/matchmaking.servi
 import {
   createEmitter,
   registerGateway,
+  type GatewayDeps,
 } from '../src/modules/realtime/gateway';
 import {
   RoomService,
@@ -90,7 +91,11 @@ export class FakeGateway implements MatchGateway {
   }
 }
 
-export async function startServer(options: Partial<RoomServiceOptions> = {}) {
+export async function startServer(
+  options: Partial<RoomServiceOptions> = {},
+  /** Replaces the fake sign-in, where the token is simply the player's id. */
+  authenticate?: GatewayDeps['authenticate'],
+) {
   const redis = new Redis(REDIS_URL);
   await redis.flushdb();
   const gateway = new FakeGateway();
@@ -124,10 +129,12 @@ export async function startServer(options: Partial<RoomServiceOptions> = {}) {
     matchmaking,
     presence: new Presence(redis),
     gateway,
-    async authenticate(token) {
-      if (!gateway.players.has(token)) throw new Error('unknown');
-      return { userId: token, username: token, role: 'user' };
-    },
+    authenticate:
+      authenticate ??
+      (async (token) => {
+        if (!gateway.players.has(token)) throw new Error('unknown');
+        return { userId: token, username: token, role: 'user' };
+      }),
     async sendInvite() {},
     limitScale: options.animationScale === 1 ? 1 : 1000,
   });

@@ -135,6 +135,7 @@ async function issueSession(
       sub: String(user._id),
       username: user.username,
       role: user.role as 'user' | 'admin',
+      tv: user.tokenVersion ?? 0,
     }),
     refreshToken,
     user: publicUser(user),
@@ -193,7 +194,15 @@ export async function logout(refreshToken: string | undefined) {
     );
 }
 
+/**
+ * End every session: access tokens stop working (tokenVersion) and refresh
+ * tokens are revoked. Callers must also drop the user's open sockets.
+ */
 export async function logoutAll(userId: string) {
+  await User.updateOne(
+    { _id: new Types.ObjectId(userId) },
+    { $inc: { tokenVersion: 1 } },
+  );
   await Session.updateMany(
     { userId: new Types.ObjectId(userId), revokedAt: null },
     { $set: { revokedAt: new Date() } },
@@ -297,6 +306,11 @@ export async function resetPassword(token: string, password: string) {
   user.passwordResetExpires = null;
   await user.save();
   await logoutAll(String(user._id));
+  return {
+    userId: String(user._id),
+    email: user.email,
+    usernameLower: user.usernameLower,
+  };
 }
 
 export async function changePassword(

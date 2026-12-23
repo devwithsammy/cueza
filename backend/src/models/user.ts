@@ -35,6 +35,8 @@ const userSchema = new Schema(
     },
     suspendedReason: { type: String, default: null },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    /** Raised to invalidate every access token issued so far (see logoutAll). */
+    tokenVersion: { type: Number, default: 0 },
     emailVerifyTokenHash: { type: String, default: null, select: false },
     emailVerifyExpires: { type: Date, default: null, select: false },
     passwordResetTokenHash: { type: String, default: null, select: false },

@@ -7,15 +7,27 @@ function required(name: string, fallback?: string): string {
   return value;
 }
 
-const env = process.env.NODE_ENV ?? 'development';
-const isProd = env === 'production';
+// Anything that is not explicitly development or test gets production rules, so
+// forgetting NODE_ENV on a server can never switch the protections off.
+const env = process.env.NODE_ENV || 'production';
+const isProd = env !== 'development' && env !== 'test';
+
+const MIN_SECRET_LENGTH = 32;
 
 /**
- * Secrets have no defaults in production. In development and tests a
- * clearly-marked throwaway value is used so `npm run dev` works out of the box.
+ * Secrets have no defaults in production, and weak or placeholder values stop
+ * the server from starting. In development and tests a clearly-marked throwaway
+ * value is used so `npm run dev` works with just the example .env.
  */
 function secret(name: string): string {
-  if (isProd) return required(name);
+  if (isProd) {
+    const value = required(name);
+    if (value.length < MIN_SECRET_LENGTH || value.includes('change-me'))
+      throw new Error(
+        `${name} must be a random value of at least ${MIN_SECRET_LENGTH} characters. Generate one with: node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`,
+      );
+    return value;
+  }
   return process.env[name] || `dev-only-${name.toLowerCase()}-change-me`;
 }
 

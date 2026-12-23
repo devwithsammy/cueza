@@ -126,6 +126,11 @@ export function createEmitter(io: Server): RoomEmitter {
   };
 }
 
+/** Close every socket a user has open, on every instance. */
+export function disconnectUser(io: Server, userId: string) {
+  io.in(`user:${userId}`).disconnectSockets(true);
+}
+
 export function registerGateway(deps: GatewayDeps) {
   const { io, redis, rooms, matchmaking, presence } = deps;
   const localSockets = new Map<string, string>(); // socket id -> user id, for presence refresh
@@ -450,6 +455,14 @@ export function registerGateway(deps: GatewayDeps) {
     // Async bookkeeping runs only after every handler is attached, so events sent
     // immediately after connecting are never missed.
     void (async () => {
+      try {
+        // The account may have been signed out between the handshake and joining
+        // the user channel, in which case disconnectUser missed this socket.
+        await deps.authenticate(socket.handshake.auth.token);
+      } catch {
+        socket.disconnect(true);
+        return;
+      }
       try {
         await presence.add(user.userId, socket.id);
         const roomId = await rooms.markConnected(user.userId);

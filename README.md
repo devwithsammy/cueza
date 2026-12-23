@@ -19,8 +19,13 @@ frontend/   Next.js 16 (App Router) + React 19 + Tailwind 4 + Zustand + Framer M
 ### Option A: everything in Docker
 
 ```bash
+# One-time: the API refuses to start without its own signing secret (kept in .env, which git ignores)
+echo "JWT_ACCESS_SECRET=$(node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))")" >> .env
+
 docker compose up --build
 ```
+
+This stack is for local use only: its databases have no passwords and listen on this computer only.
 
 - Web app: http://localhost:3002
 - API: http://localhost:4002 (`/api/health`, `/api/ready`)
@@ -199,7 +204,7 @@ Bot games are scaled by difficulty. The amounts are configurable in the admin ar
 **Anti-farming:**
 - Games under 6 shots earn no XP.
 - Games abandoned that early are voided.
-- After 4 counted games between the same two accounts in 24 hours, further games stop counting and are flagged.
+- After 4 counted games between the same two accounts in 24 hours (conceded and abandoned games included), further games stop counting and are flagged.
 
 **Seasons:** starting a new season creates fresh per-season stat rows. Old seasons and all-time profiles are kept.
 
@@ -212,7 +217,7 @@ Bot games are scaled by difficulty. The amounts are configurable in the admin ar
 - Every room change is serialised under a lock.
 - Only room members can read or act on a room.
 - Event rate limits and invalid shots are recorded as integrity flags in the admin area.
-- Suspensions take effect immediately through a Redis set, and the account's sessions are revoked.
+- Suspensions take effect immediately: the account's tokens and sessions are revoked and its open sockets are closed.
 
 ### Opponents
 
@@ -224,11 +229,13 @@ Bot games are scaled by difficulty. The amounts are configurable in the admin ar
 ### Authentication
 
 - Passwords are hashed with scrypt.
+- Sign-in is limited per account (10 attempts per username or email in 15 minutes) as well as per IP. A successful sign-in or a password reset clears the count.
+- Every request and socket connection is checked against the account's current status, role and `tokenVersion`. Changing or resetting a password, signing out everywhere and suspension raise `tokenVersion` and close open sockets, so old access tokens stop working at once.
 - Short-lived JWT access tokens are kept in memory in the browser.
 - Refresh tokens are rotated and live in an httpOnly, SameSite=Lax cookie scoped to `/api/auth`. Cookie-authenticated endpoints also require an `X-Requested-With` header against CSRF.
 - Reusing a rotated refresh token revokes the whole session family.
 - Email verification and password reset use single-use hashed tokens.
-- Users can list and revoke their sessions, or sign out everywhere.
+- Users can list and revoke their sessions, or sign out everywhere. Revoking a single session stops it refreshing; its current access token lasts until it expires (15 minutes), and an open socket until it disconnects.
 
 ---
 
@@ -248,8 +255,9 @@ Fouls are a scratch, no contact, wrong ball first, no rail after contact, an ill
 1. **MongoDB:** use a replica set (Atlas, or self-hosted with 3 members) and set `MONGO_TRANSACTIONS=1`.
 2. **Redis:** use one Redis (or Sentinel) shared by all API instances. It holds rooms, locks, timers, queues, presence, rate limits and Socket.IO adapter pub/sub.
 3. **API:** build `backend/Dockerfile` from the repo root and run as many instances as you need. Instances need no sticky sessions for state. Socket.IO's HTTP long-polling fallback does need sticky sessions at the load balancer; WebSocket-only clients do not.
-   - Required: `NODE_ENV=production`, `MONGODB_URI`, `REDIS_URL`, `JWT_ACCESS_SECRET` (48+ random bytes), `CORS_ORIGIN`, `APP_URL`, `SMTP_URL`, `MAIL_FROM`.
-   - Behind a proxy: `TRUST_PROXY=1`.
+   - Required: `NODE_ENV=production`, `MONGODB_URI`, `REDIS_URL`, `JWT_ACCESS_SECRET` (48 random bytes; the API refuses to start with fewer than 32 characters), `CORS_ORIGIN`, `APP_URL`, `SMTP_URL`, `MAIL_FROM`.
+   - If `NODE_ENV` is missing or is anything but `development` or `test`, production rules apply.
+   - Behind a proxy: `TRUST_PROXY=1` (the number of proxies in front of the API). Without it all players share one per-IP limit.
    - Over HTTPS: `COOKIE_SECURE=1`.
    - Set `COOKIE_DOMAIN` when the web app and API are on sibling subdomains.
 4. **Web:** build `frontend/Dockerfile` with `--build-arg NEXT_PUBLIC_API_URL=https://api.your-domain`.

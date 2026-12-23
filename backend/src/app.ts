@@ -35,6 +35,8 @@ export interface AppDeps {
   matchmaking: MatchmakingService;
   presence: Presence;
   push: Push;
+  /** Close every open socket of a user whose sessions were ended. */
+  disconnectUser: (userId: string) => void;
 }
 
 export function createApp(deps: AppDeps) {
@@ -113,7 +115,7 @@ export function createApp(deps: AppDeps) {
     });
   });
 
-  app.use('/api/auth', authRoutes(deps.redis, mw));
+  app.use('/api/auth', authRoutes(deps.redis, mw, deps.disconnectUser));
   app.use('/api/users', usersRoutes(deps.redis, mw, deps.presence));
   app.use('/api/matches', matchesRoutes(mw));
   app.use('/api/leaderboards', leaderboardRoutes(deps.redis, mw));
@@ -132,6 +134,7 @@ export function createApp(deps: AppDeps) {
       rooms: deps.rooms,
       matchmaking: deps.matchmaking,
       presence: deps.presence,
+      disconnectUser: deps.disconnectUser,
     }),
   );
 

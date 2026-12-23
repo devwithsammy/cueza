@@ -1,5 +1,5 @@
-# Local development stack: MongoDB (single-node replica set, so transactions work),
-# Redis, the API and the web app.
+# Local development stack, NOT for production (the databases have no passwords):
+# MongoDB (single-node replica set, so transactions work), Redis, the API and the web app.
 #
 #   docker compose up --build            # everything
 #   docker compose up -d mongo redis     # just the databases, run the apps with npm
@@ -7,7 +7,8 @@ services:
   mongo:
     image: mongo:7
     command: ['--replSet', 'rs0', '--bind_ip_all']
-    ports: ['27017:27017']
+    # No password, so reachable from this computer only
+    ports: ['127.0.0.1:27017:27017']
     volumes: ['mongo-data:/data/db']
     healthcheck:
       # Initiates the replica set on first start, then reports healthy once it has a primary.
@@ -19,7 +20,7 @@ services:
   redis:
     image: redis:7-alpine
     command: ['redis-server', '--appendonly', 'yes']
-    ports: ['6379:6379']
+    ports: ['127.0.0.1:6379:6379']
     volumes: ['redis-data:/data']
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
@@ -39,7 +40,8 @@ services:
       REDIS_URL: redis://redis:6379
       CORS_ORIGIN: http://localhost:3002
       APP_URL: http://localhost:3002
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-compose-secret-change-me-0123456789}
+      # Set it in a .env file next to this one (see README); the API will not start without it
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-}
       COOKIE_SECURE: '0'
       LOG_LEVEL: info
     ports: ['4002:4002']

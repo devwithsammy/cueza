@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { createApp } from './app';
 import { config } from './config';
-import { SUSPENDED_SET } from './lib/auth';
+import { currentUser, SUSPENDED_SET } from './lib/auth';
 import { GameError } from './lib/errors';
 import { logger } from './lib/logger';
 import { createRedis } from './lib/redis';
@@ -15,7 +15,11 @@ import {
   gateway as matchGateway,
   reconcileRewards,
 } from './modules/progression/results.service';
-import { createEmitter, registerGateway } from './modules/realtime/gateway';
+import {
+  createEmitter,
+  disconnectUser,
+  registerGateway,
+} from './modules/realtime/gateway';
 import { RoomService } from './modules/rooms/room.service';
 import { RoomStore, TimerQueue } from './modules/rooms/store';
 import { Presence } from './modules/social/presence';
@@ -68,7 +72,14 @@ async function main() {
 
   const push = (userId: string, event: string, payload: unknown) =>
     emitter.toUser(userId, event, payload);
-  const app = createApp({ redis, rooms, matchmaking, presence, push });
+  const app = createApp({
+    redis,
+    rooms,
+    matchmaking,
+    presence,
+    push,
+    disconnectUser: (userId) => disconnectUser(io, userId),
+  });
   http.on('request', app);
 
   const stopGateway = registerGateway({
@@ -79,17 +90,8 @@ async function main() {
     presence,
     gateway: matchGateway,
     async authenticate(token) {
-      const claims = verifyAccessToken(token);
-      const user = await User.findById(claims.sub)
-        .select('status username role')
-        .lean();
-      if (!user || user.status !== 'active')
-        throw new Error('Account unavailable');
-      return {
-        userId: claims.sub,
-        username: user.username,
-        role: user.role as 'user' | 'admin',
-      };
+      const user = await currentUser(verifyAccessToken(token));
+      return { userId: user.sub, username: user.username, role: user.role };
     },
     async sendInvite(from, toUserId, room) {
       const target = await PlayerProfile.findOne({ userId: toUserId })

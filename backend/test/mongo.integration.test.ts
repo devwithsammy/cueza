@@ -7,14 +7,26 @@
 import Redis from 'ioredis';
 import mongoose from 'mongoose';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from 'vitest';
 import { createApp } from '../src/app';
+import { currentUser } from '../src/lib/auth';
+import { sha256 } from '../src/lib/crypto';
+import { verifyAccessToken } from '../src/lib/tokens';
 import { Match } from '../src/models/match';
 import { Friendship, Notification } from '../src/models/social';
 import { PlayerProfile, Session, User } from '../src/models/user';
 import { gateway } from '../src/modules/progression/results.service';
+import { disconnectUser } from '../src/modules/realtime/gateway';
 import type { Room } from '../src/modules/rooms/types';
-import { REDIS_URL } from './helpers';
+import { okAck, REDIS_URL, startServer, waitFor } from './helpers';
 
 const uri = process.env.TEST_MONGODB_URI;
 
@@ -22,6 +34,7 @@ describe.skipIf(!uri)('MongoDB integration', () => {
   const redis = new Redis(REDIS_URL);
   let app: ReturnType<typeof createApp>;
   const pushed: unknown[][] = [];
+  let sockets: Awaited<ReturnType<typeof startServer>> | null = null;
 
   beforeAll(async () => {
     await mongoose.connect(uri!);
@@ -29,17 +42,23 @@ describe.skipIf(!uri)('MongoDB integration', () => {
     await Promise.all(
       mongoose.modelNames().map((n) => mongoose.model(n).init()),
     );
-    const stub = {} as never;
     app = createApp({
       redis,
-      rooms: stub,
-      matchmaking: stub,
+      rooms: { roomForUser: async () => null } as never,
+      matchmaking: { leave: async () => false } as never,
       presence: { onlineMap: async () => ({}) } as never,
       push: (...args) => pushed.push(args),
+      disconnectUser: (userId) => {
+        if (sockets) disconnectUser(sockets.io, userId);
+      },
     });
   });
   beforeEach(async () => {
     await redis.flushdb();
+  });
+  afterEach(async () => {
+    await sockets?.close();
+    sockets = null;
   });
   afterAll(async () => {
     await mongoose.disconnect();
@@ -216,6 +235,143 @@ describe.skipIf(!uri)('MongoDB integration', () => {
       ).toBe(0);
     });
 
+    describe('ending sessions', () => {
+      const PASSWORD = 'chalk1234';
+      const signUp = async (username: string) => {
+        const res = await request(app)
+          .post('/api/auth/register')
+          .send({
+            username,
+            email: `${username}@example.com`,
+            password: PASSWORD,
+          });
+        return {
+          id: res.body.user.id as string,
+          token: res.body.accessToken as string,
+        };
+      };
+      const signUpAdmin = async (username: string) => {
+        const admin = await signUp(username);
+        await User.updateOne({ _id: admin.id }, { $set: { role: 'admin' } });
+        return admin;
+      };
+      const get = (path: string, token: string) =>
+        request(app).get(path).set('Authorization', `Bearer ${token}`);
+      const post = (path: string, token: string) =>
+        request(app).post(path).set('Authorization', `Bearer ${token}`);
+      const suspend = (admin: { token: string }, id: string) =>
+        request(app)
+          .patch(`/api/admin/users/${id}/status`)
+          .set('Authorization', `Bearer ${admin.token}`)
+          .send({ status: 'suspended' });
+
+      /** Run `end`, then expect the open socket and the old token to be dead. */
+      const expectEnded = async (
+        user: { token: string },
+        status: number,
+        end: () => Promise<request.Response>,
+      ) => {
+        sockets = await startServer({}, async (token) => {
+          const u = await currentUser(verifyAccessToken(token));
+          return { userId: u.sub, username: u.username, role: u.role };
+        });
+        const socket = await sockets.connect(user.token);
+        await okAck(socket, 'rooms:list');
+        const closed = waitFor(socket, 'disconnect');
+        expect((await end()).status).toBe(200);
+        await closed;
+        await expect(sockets.connect(user.token)).rejects.toThrow(
+          'UNAUTHORIZED',
+        );
+        expect((await get('/api/users/me', user.token)).status).toBe(status);
+      };
+
+      it('changing the password', async () => {
+        const user = await signUp('end_change');
+        await expectEnded(user, 401, () =>
+          post('/api/auth/change-password', user.token).send({
+            current: PASSWORD,
+            password: 'newchalk1234',
+          }),
+        );
+      });
+
+      it('resetting the password', async () => {
+        const user = await signUp('end_reset');
+        const token = 'a-known-reset-token';
+        await User.updateOne(
+          { _id: user.id },
+          {
+            $set: {
+              passwordResetTokenHash: sha256(token),
+              passwordResetExpires: new Date(Date.now() + 60_000),
+            },
+          },
+        );
+        await expectEnded(user, 401, () =>
+          request(app)
+            .post('/api/auth/reset-password')
+            .send({ token, password: 'newchalk1234' }),
+        );
+      });
+
+      it('signing out everywhere', async () => {
+        const user = await signUp('end_all');
+        await expectEnded(user, 401, () =>
+          post('/api/auth/logout-all', user.token).send(),
+        );
+      });
+
+      it('suspension', async () => {
+        const admin = await signUpAdmin('end_admin');
+        const user = await signUp('end_suspend');
+        await expectEnded(user, 403, () => suspend(admin, user.id));
+      });
+
+      it('takes admin rights away as soon as the role changes', async () => {
+        const admin = await signUpAdmin('ex_admin');
+        expect((await get('/api/admin/users', admin.token)).status).toBe(200);
+        await User.updateOne({ _id: admin.id }, { $set: { role: 'user' } });
+        expect((await get('/api/admin/users', admin.token)).status).toBe(403);
+      });
+    });
+
+    it('limits sign-in attempts per account until the password is reset', async () => {
+      await request(app).post('/api/auth/register').send({
+        username: 'guessed',
+        email: 'guessed@example.com',
+        password: 'chalk1234',
+      });
+      const login = (name: string, password: string) =>
+        request(app)
+          .post('/api/auth/login')
+          .send({ login: name, password })
+          .then((r) => r.status);
+
+      // Parallel guesses are counted one by one
+      const guesses = await Promise.all(
+        Array.from({ length: 12 }, (_, i) => login('guessed', `wrong${i}`)),
+      );
+      expect(guesses.filter((s) => s === 401)).toHaveLength(10);
+      expect(guesses.filter((s) => s === 429)).toHaveLength(2);
+      expect(await login(' GUESSED ', 'chalk1234')).toBe(429);
+
+      const token = 'another-known-token';
+      await User.updateOne(
+        { usernameLower: 'guessed' },
+        {
+          $set: {
+            passwordResetTokenHash: sha256(token),
+            passwordResetExpires: new Date(Date.now() + 60_000),
+          },
+        },
+      );
+      await request(app)
+        .post('/api/auth/reset-password')
+        .send({ token, password: 'newchalk1234' });
+      expect(await login('guessed', 'newchalk1234')).toBe(200);
+    });
+
     it('verifies email and resets passwords with single-use tokens', async () => {
       await request(app).post('/api/auth/register').send({
         username: 'forgetful',
@@ -381,6 +537,24 @@ describe.skipIf(!uri)('MongoDB integration', () => {
       const pa = await PlayerProfile.findOne({ userId: a }).lean();
       expect(pa!.wins).toBe(0);
       expect(pa!.xp).toBe(0);
+    });
+
+    it('counts conceded games towards the daily limit too', async () => {
+      const a = await makeUser('concede_a');
+      const b = await makeUser('concede_b');
+      const outcomes = [];
+      for (let i = 0; i < 6; i++) {
+        const r = room(a, b, true);
+        await gateway.createMatch(r);
+        const { counted } = await gateway.finalize({
+          room: r,
+          winnerSeat: 0,
+          reason: 'Opponent conceded',
+          abandonedBy: 1,
+        });
+        outcomes.push(counted);
+      }
+      expect(outcomes).toEqual([true, true, true, true, false, false]);
     });
 
     it('stops counting games between the same two accounts after the daily limit (anti-farming)', async () => {

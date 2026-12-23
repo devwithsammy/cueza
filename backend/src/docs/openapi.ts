@@ -373,7 +373,7 @@ export const openApiSpec = {
         tags: ['Auth'],
         summary: 'Sign in with username or email',
         description:
-          'Sets the refresh cookie. Limited to 20 requests per 15 minutes.',
+          'Sets the refresh cookie. Limited to 20 requests per 15 minutes, and to 10 attempts per username or email in 15 minutes.',
         requestBody: body(
           obj(
             {

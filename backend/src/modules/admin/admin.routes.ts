@@ -33,6 +33,7 @@ export function adminRoutes(deps: {
   rooms: RoomService;
   matchmaking: MatchmakingService;
   presence: Presence;
+  disconnectUser: (userId: string) => void;
 }) {
   const r = Router();
   r.use(deps.mw.requireAdmin);
@@ -158,6 +159,7 @@ export function adminRoutes(deps: {
     if (body.status === 'suspended') {
       await deps.redis.sadd(SUSPENDED_SET, String(id));
       await logoutAll(String(id));
+      deps.disconnectUser(String(id));
       const room = await deps.rooms.roomForUser(String(id));
       if (room?.status === 'PLAYING')
         await deps.rooms

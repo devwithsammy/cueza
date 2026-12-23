@@ -170,8 +170,8 @@ async function finalize(input: FinalizeInput): Promise<RoomResult> {
     const pairKey = pairKeyOf(humans[0].userId!, humans[1].userId!);
     const recent = await Match.countDocuments({
       pairKey,
+      // Includes conceded and abandoned games: they move ratings and XP too
       counted: true,
-      status: 'COMPLETED',
       completedAt: { $gte: new Date(Date.now() - 24 * 3600 * 1000) },
     });
     if (recent >= xpCfg.maxPairGamesPerDay) {

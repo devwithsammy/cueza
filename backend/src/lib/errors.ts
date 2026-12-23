@@ -18,6 +18,8 @@ export const notFound = (message = 'Not found.') =>
   new HttpError(404, message, 'NOT_FOUND');
 export const conflict = (message: string, code?: string) =>
   new HttpError(409, message, code);
+export const tooManyRequests = (message: string) =>
+  new HttpError(429, message, 'RATE_LIMITED');
 
 /** Error raised from socket handlers; its message is safe to show to the player. */
 export class GameError extends Error {

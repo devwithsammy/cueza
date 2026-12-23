@@ -5,6 +5,8 @@ export interface AccessClaims {
   sub: string;
   username: string;
   role: 'user' | 'admin';
+  /** The account's tokenVersion when the token was issued. */
+  tv: number;
 }
 
 export function signAccessToken(claims: AccessClaims): string {
@@ -22,5 +24,10 @@ export function verifyAccessToken(token: string): AccessClaims {
   });
   if (typeof decoded === 'string' || !decoded.sub)
     throw new Error('Invalid token');
-  return { sub: decoded.sub, username: decoded.username, role: decoded.role };
+  return {
+    sub: decoded.sub,
+    username: decoded.username,
+    role: decoded.role,
+    tv: decoded.tv ?? 0,
+  };
 }

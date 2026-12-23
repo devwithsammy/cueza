@@ -1,6 +1,6 @@
 export const site = {
   name: 'Cueza',
-  meaning: 'Inspired by the cue - the art of precision"',
+  meaning: 'inspired by the cue - the art of precision',
   tagline: 'Pool in your browser. No ads.',
   description:
     'Real 8-ball against real players, a rule-based computer and a search-based AI. Ranked matchmaking, no adverts, nothing to install.',

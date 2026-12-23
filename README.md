@@ -55,7 +55,7 @@ npm run dev:frontend               # http://localhost:3002
 **Make yourself an admin:** register in the web app, then run
 `npm run make-admin -w backend -- <username-or-email>` and sign in again.
 
-**Emails:** if `SMTP_URL` is not set, verification and password-reset emails are written to the API log, so you can click the links locally. In production, SMTP is required. Each email is a Handlebars template (HTML + plain text) in `backend/src/modules/mailer/template`, registered in `compiled-templates.ts` and sent with `mailer.sendMail({ to, subject, templateKey, context })`.
+**Emails:** if neither `BREVO_API_KEY` nor `SMTP_URL` is set, verification and password-reset emails are written to the API log, so you can click the links locally. In production, one of them is required, and Brevo is used if both are set. Use `BREVO_API_KEY` on Render's free plan, which blocks SMTP ports; `MAIL_FROM` must be a sender or domain verified in Brevo. Each email is a Handlebars template (HTML + plain text) in `backend/src/modules/mailer/template`, registered in `compiled-templates.ts` and sent with `mailer.sendMail({ to, subject, templateKey, context })`.
 
 **Avatars:** players pick from a built-in set; nothing is uploaded. To add one, add its id to `backend/src/modules/users/avatars.ts` and its artwork to `frontend/components/ui/avatars.tsx`.
 
@@ -255,7 +255,7 @@ Fouls are a scratch, no contact, wrong ball first, no rail after contact, an ill
 1. **MongoDB:** use a replica set (Atlas, or self-hosted with 3 members) and set `MONGO_TRANSACTIONS=1`.
 2. **Redis:** use one Redis (or Sentinel) shared by all API instances. It holds rooms, locks, timers, queues, presence, rate limits and Socket.IO adapter pub/sub.
 3. **API:** build `backend/Dockerfile` from the repo root and run as many instances as you need. Instances need no sticky sessions for state. Socket.IO's HTTP long-polling fallback does need sticky sessions at the load balancer; WebSocket-only clients do not.
-   - Required: `NODE_ENV=production`, `MONGODB_URI`, `REDIS_URL`, `JWT_ACCESS_SECRET` (48 random bytes; the API refuses to start with fewer than 32 characters), `CORS_ORIGIN`, `APP_URL`, `SMTP_URL`, `MAIL_FROM`.
+   - Required: `NODE_ENV=production`, `MONGODB_URI`, `REDIS_URL`, `JWT_ACCESS_SECRET` (48 random bytes; the API refuses to start with fewer than 32 characters), `CORS_ORIGIN`, `APP_URL`, `BREVO_API_KEY` (or `SMTP_URL`), `MAIL_FROM`.
    - If `NODE_ENV` is missing or is anything but `development` or `test`, production rules apply.
    - Behind a proxy: `TRUST_PROXY` is the number of proxies in front of the API, counting the web app's `/api` proxy. Without it all players share one per-IP limit.
    - Over HTTPS: `COOKIE_SECURE=1`.

@@ -54,6 +54,10 @@ export const config = {
     ? process.env.COOKIE_SECURE === '1'
     : isProd,
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
+  /** Brevo's HTTPS API. Takes priority over SMTP, which some hosts block (e.g. Render's free plan). */
+  brevo: {
+    apiKey: process.env.BREVO_API_KEY?.trim() || '',
+  },
   smtp: {
     url: process.env.SMTP_URL || '',
     from: process.env.MAIL_FROM ?? 'Cueza <no-reply@cueza.local>',

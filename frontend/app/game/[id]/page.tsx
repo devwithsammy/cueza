@@ -16,6 +16,7 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/bits';
 import { sounds } from '@/game/sound';
 import { errorMessage } from '@/lib/api';
+import { randomId } from '@/lib/id';
 import { useRouter } from '@/lib/navigation';
 import { connectSocket, request, SocketError } from '@/lib/socket';
 import { clampPower, DEFAULT_POWER, useAim } from '@/lib/stores/aim';
@@ -342,7 +343,7 @@ function GameRoom() {
       spin: a.spin,
       ...(g.ballInHand ? { cueBall: a.cueBall! } : {}),
     };
-    const shotId = crypto.randomUUID();
+    const shotId = randomId();
     shotPending.current = true;
     setShooting(true);
     const attempt = async (retries: number): Promise<void> => {

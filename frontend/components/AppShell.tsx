@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { DesktopNotice } from './DesktopNotice';
 import { Logo } from './Logo';
 import { Avatar, RankBadge, Spinner, timeAgo } from './ui/bits';
 import { ButtonLink } from './ui/Button';
@@ -77,6 +78,7 @@ export function AppShell({
           </div>
         </header>
       )}
+      <DesktopNotice />
       {activeRoomId && !pathname.startsWith(`/game/${activeRoomId}`) && (
         <div className="border-b border-brass-700/40 bg-brass-500/10">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 text-sm sm:px-6">

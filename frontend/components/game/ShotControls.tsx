@@ -84,7 +84,9 @@ export function ShotControls({
           disabled={!ready}
           onClick={onShoot}
         >
-          Shoot
+          {enabled && needsPlacement && !vertical
+            ? 'Tap the table to place the cue ball'
+            : 'Shoot'}
         </Button>
       </div>
     </div>

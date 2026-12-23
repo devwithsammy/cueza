@@ -1,8 +1,9 @@
 'use client';
 
+import { CoffeeLink } from '@/components/CoffeeLink';
 import { DemoTable } from '@/components/game/DemoTable';
 import { Logo } from '@/components/Logo';
-import { ButtonLink } from '@/components/ui/Button';
+import { buttonClass, ButtonLink } from '@/components/ui/Button';
 import { useRouter } from '@/lib/navigation';
 import { site } from '@/lib/site';
 import { useAuth } from '@/lib/stores/auth';
@@ -112,13 +113,14 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="mx-auto mt-24 max-w-7xl border-t border-ink-800 px-4 py-12 sm:px-6">
+      <footer className="mx-auto mt-24 max-w-7xl flex flex-wrap items-center justify-between gap-6 border-t border-ink-800 px-4 py-12 sm:px-6">
         <div>
           <Logo />
           <p className="mt-3 text-sm text-ink-400">
             {site.name} is {site.meaning}.
           </p>
         </div>
+        <CoffeeLink className={buttonClass('secondary')} />
       </footer>
     </div>
   );

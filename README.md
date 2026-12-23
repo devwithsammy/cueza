@@ -260,7 +260,7 @@ Fouls are a scratch, no contact, wrong ball first, no rail after contact, an ill
    - Behind a proxy: `TRUST_PROXY=1` (the number of proxies in front of the API). Without it all players share one per-IP limit.
    - Over HTTPS: `COOKIE_SECURE=1`.
    - Set `COOKIE_DOMAIN` when the web app and API are on sibling subdomains.
-4. **Web:** build `frontend/Dockerfile` with `--build-arg NEXT_PUBLIC_API_URL=https://api.your-domain`.
+4. **Web:** build `frontend/Dockerfile` with `--build-arg NEXT_PUBLIC_API_URL=https://api.your-domain`. Add `--build-arg NEXT_PUBLIC_BUY_ME_A_COFFEE_URL=…` to show the support link.
 5. **Health checks:**
    - `GET /api/health` is liveness.
    - `GET /api/ready` checks MongoDB and Redis, for readiness.

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CoffeeLink } from './CoffeeLink';
 import { DesktopNotice } from './DesktopNotice';
 import { Logo } from './Logo';
 import { Avatar, RankBadge, Spinner, timeAgo } from './ui/bits';
@@ -275,7 +276,7 @@ function UserMenu() {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="panel absolute right-0 top-12 z-40 w-56 overflow-hidden p-1.5 shadow-2xl shadow-black/50"
+            className="panel absolute right-0 top-12 z-40 w-56 overflow-hidden bg-ink-950/95 p-1.5 shadow-2xl shadow-black/50"
           >
             <div className="px-3 py-2">
               <RankBadge rank={profile.rank} />
@@ -291,6 +292,11 @@ function UserMenu() {
                 {l.label}
               </Link>
             ))}
+            <CoffeeLink
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex rounded-lg px-3 py-2 text-sm text-brass-200 hover:bg-ink-800"
+            />
             <button
               role="menuitem"
               className="block w-full rounded-lg px-3 py-2 text-left text-sm text-ink-300 hover:bg-ink-800 hover:text-ink-100"

@@ -5,7 +5,7 @@ import { api, errorMessage } from '@/lib/api';
 import { request } from '@/lib/socket';
 import { useGame } from '@/lib/stores/game';
 import type { PlayerCard, Room, RoomPlayer } from '@/lib/types';
-import { ballGroup, type GameState, type Seat } from '@tamatsuki/engine';
+import { ballGroup, type GameState, type Seat } from '@cueza/engine';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';

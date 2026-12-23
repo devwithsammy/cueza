@@ -1,7 +1,7 @@
 /**
  * Integration tests that need a real MongoDB. They run when TEST_MONGODB_URI
  * is set (for example `docker compose up -d mongo redis` and
- * TEST_MONGODB_URI=mongodb://127.0.0.1:27017/tamatsuki-test). The database is
+ * TEST_MONGODB_URI=mongodb://127.0.0.1:27017/cueza-test). The database is
  * dropped before the run.
  */
 import Redis from 'ioredis';
@@ -67,7 +67,7 @@ describe.skipIf(!uri)('MongoDB integration', () => {
 
   const cookieOf = (res: request.Response) =>
     (res.headers['set-cookie'] as unknown as string[])
-      .find((c) => c.startsWith('tamatsuki_rt='))!
+      .find((c) => c.startsWith('cueza_rt='))!
       .split(';')[0];
 
   describe('authentication', () => {
@@ -197,7 +197,7 @@ describe.skipIf(!uri)('MongoDB integration', () => {
         password: 'chalk1234',
       });
       const first = cookieOf(reg);
-      const csrf = { 'X-Requested-With': 'tamatsuki' };
+      const csrf = { 'X-Requested-With': 'cueza' };
 
       expect(
         (await request(app).post('/api/auth/refresh').set('Cookie', first))

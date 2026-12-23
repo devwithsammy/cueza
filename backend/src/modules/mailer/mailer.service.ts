@@ -62,6 +62,6 @@ export class MailerService {
 }
 
 export const mailer = new MailerService(createEmailSender(), {
-  appName: 'Tamatsuki',
+  appName: 'Cueza',
   appUrl: config.appUrl,
 });

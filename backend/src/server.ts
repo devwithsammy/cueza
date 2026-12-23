@@ -129,7 +129,7 @@ async function main() {
   matchmaking.start();
 
   http.listen(config.port, () =>
-    logger.info(`Tamatsuki API on http://localhost:${config.port}`),
+    logger.info(`Cueza API on http://localhost:${config.port}`),
   );
 
   let shuttingDown = false;

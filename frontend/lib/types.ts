@@ -5,7 +5,7 @@ import type {
   ShotInput,
   ShotOutcome,
   Trajectory,
-} from '@tamatsuki/engine';
+} from '@cueza/engine';
 
 export interface User {
   id: string;

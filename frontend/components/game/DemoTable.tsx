@@ -8,7 +8,7 @@ import {
   createRng,
   playShot,
   type GameState,
-} from '@tamatsuki/engine';
+} from '@cueza/engine';
 import { useEffect, useRef } from 'react';
 
 /** Decorative: two local computer players trade shots on the landing page using the real engine. */

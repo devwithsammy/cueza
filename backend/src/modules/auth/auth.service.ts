@@ -25,7 +25,7 @@ export interface ClientInfo {
 const RESERVED = new Set([
   'admin',
   'administrator',
-  'tamatsuki',
+  'cueza',
   'system',
   'moderator',
   'support',
@@ -86,7 +86,7 @@ async function sendVerificationEmail(
   try {
     await mailer.sendMail({
       to: user.email,
-      subject: 'Verify your Tamatsuki account',
+      subject: 'Verify your Cueza account',
       templateKey: 'verify-email',
       context: { username: user.username, verifyUrl, expiresIn: '48 hours' },
     });
@@ -285,7 +285,7 @@ export async function forgotPassword(email: string) {
   try {
     await mailer.sendMail({
       to: user.email,
-      subject: 'Reset your Tamatsuki password',
+      subject: 'Reset your Cueza password',
       templateKey: 'reset-password',
       context: { username: user.username, resetUrl, expiresIn: '1 hour' },
     });

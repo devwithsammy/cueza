@@ -1,8 +1,8 @@
-# Tamatsuki
+# Cueza
 
 Pool in your browser. No ads.
 
-Tamatsuki is a real-time online 8-ball game. You can play ranked or casual matchmaking, public and private rooms, a rule-based **Computer** opponent (4 levels) and a search-based **AI** opponent (5 levels). It also has XP and levels, Elo ratings with rank tiers, seasonal leaderboards, friends and chat, and an admin area.
+Cueza is a real-time online 8-ball game. You can play ranked or casual matchmaking, public and private rooms, a rule-based **Computer** opponent (4 levels) and a search-based **AI** opponent (5 levels). It also has XP and levels, Elo ratings with rank tiers, seasonal leaderboards, friends and chat, and an admin area.
 
 Every shot is simulated on the server. Clients send only what the player intends to do (aim, power, spin, cue-ball placement). The server runs the physics and the rules and broadcasts the result. A client cannot fake a pot, a win, XP or rating.
 
@@ -98,7 +98,7 @@ npm run dev:frontend               # http://localhost:3002
 
 ```bash
 docker compose up -d mongo redis
-TEST_MONGODB_URI="mongodb://127.0.0.1:27017/tamatsuki-test?directConnection=true" npm test -w backend
+TEST_MONGODB_URI="mongodb://127.0.0.1:27017/cueza-test?directConnection=true" npm test -w backend
 ```
 
 Integration tests use Redis database 15 by default (`TEST_REDIS_URL` overrides it) and flush it.
@@ -112,7 +112,7 @@ Browser ──HTTP──▶ Next.js /api proxy ──▶ Express ──▶ Mongo
    │                                        │
    └──WebSocket (Socket.IO, direct)──▶ Gateway ──▶ RoomService ──▶ Redis  (rooms, locks, timers, queues, presence)
                                                       │
-                                                      └──▶ @tamatsuki/engine (physics + rules + bots)
+                                                      └──▶ @cueza/engine (physics + rules + bots)
 ```
 
 ### Shared engine (`engine/`)

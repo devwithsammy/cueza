@@ -29,7 +29,7 @@ import {
   isValidPlacement,
   type Seat,
   type ShotOutcome,
-} from '@tamatsuki/engine';
+} from '@cueza/engine';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 

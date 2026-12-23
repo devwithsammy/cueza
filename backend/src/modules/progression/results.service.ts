@@ -13,7 +13,7 @@
  *    transaction. `reconcileRewards()` at startup finishes any match whose
  *    rewards were claimed but not fully applied.
  */
-import { BOT_STRENGTH, type BotDifficulty, type Seat } from '@tamatsuki/engine';
+import { BOT_STRENGTH, type BotDifficulty, type Seat } from '@cueza/engine';
 import { Types, type ClientSession } from 'mongoose';
 import { logger } from '../../lib/logger';
 import { withTransaction } from '../../lib/transactions';

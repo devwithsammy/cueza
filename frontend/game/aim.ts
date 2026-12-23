@@ -3,7 +3,7 @@ import {
   TABLE_HEIGHT,
   TABLE_WIDTH,
   type Ball,
-} from '@tamatsuki/engine';
+} from '@cueza/engine';
 import type { AimGuide } from './render';
 
 /**

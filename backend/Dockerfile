@@ -1,5 +1,5 @@
 # Build context: repository root (the API depends on the shared engine workspace).
-#   docker build -f backend/Dockerfile -t tamatsuki-api .
+#   docker build -f backend/Dockerfile -t cueza-api .
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

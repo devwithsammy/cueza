@@ -11,7 +11,7 @@ import {
   TABLE_HEIGHT,
   TABLE_WIDTH,
   type Ball,
-} from '@tamatsuki/engine';
+} from '@cueza/engine';
 
 export const RAIL = 150; // mm of wooden rail drawn around the cloth
 /** Slimmer rail for the upright phone table, so the cloth gets the width. */

@@ -10,7 +10,7 @@
  * Multi-instance: with the Redis adapter, `io.to(...)` and `socketsJoin`
  * reach sockets on every instance, and all state lives in Redis.
  */
-import { AI_DIFFICULTIES, COMPUTER_DIFFICULTIES } from '@tamatsuki/engine';
+import { AI_DIFFICULTIES, COMPUTER_DIFFICULTIES } from '@cueza/engine';
 import type { Server, Socket } from 'socket.io';
 import { z } from 'zod';
 import { GameError } from '../../lib/errors';

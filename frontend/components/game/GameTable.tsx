@@ -21,7 +21,7 @@ import {
   TABLE_WIDTH,
   type GameState,
   type Seat,
-} from '@tamatsuki/engine';
+} from '@cueza/engine';
 import { useEffect, useRef, type ReactNode } from 'react';
 
 /** Portrait phones stand the table upright. Matches Tailwind's max-md:portrait. */

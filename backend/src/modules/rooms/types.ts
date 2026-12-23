@@ -1,4 +1,4 @@
-import type { BotDifficulty, GameState, Seat } from '@tamatsuki/engine';
+import type { BotDifficulty, GameState, Seat } from '@cueza/engine';
 
 /**
  * Room lifecycle:

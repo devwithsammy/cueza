@@ -2,7 +2,7 @@ import { config } from '../config';
 import { AVATAR_IDS } from '../modules/users/avatars';
 
 /**
- * OpenAPI 3.0 description of the Tamatsuki REST API, served by Swagger UI at /api/docs
+ * OpenAPI 3.0 description of the Cueza REST API, served by Swagger UI at /api/docs
  * (raw JSON at /api/docs.json). Keep it in step with the route files under src/modules.
  * Realtime gameplay runs over Socket.IO and is not described here.
  */
@@ -68,14 +68,14 @@ const password = str({
 export const openApiSpec = {
   openapi: '3.0.3',
   info: {
-    title: 'Tamatsuki API',
+    title: 'Cueza API',
     version: '0.2.0',
     description: [
-      'REST API for Tamatsuki.',
+      'REST API for Cueza.',
       '',
       '**Authentication.** `POST /auth/login` (or `/auth/register`) returns a short-lived `accessToken`; send it as `Authorization: Bearer <token>`. ',
-      'The refresh token is set as the httpOnly cookie `tamatsuki_rt` (scoped to `/api/auth`). Cookie-authenticated endpoints ',
-      '(`/auth/refresh`, `/auth/logout`) also need the header `X-Requested-With: tamatsuki`.',
+      'The refresh token is set as the httpOnly cookie `cueza_rt` (scoped to `/api/auth`). Cookie-authenticated endpoints ',
+      '(`/auth/refresh`, `/auth/logout`) also need the header `X-Requested-With: cueza`.',
       '',
       '**Errors** have the shape `{ "message": string, "code"?: string }`. Database errors (duplicate key `409`, invalid id or schema validation `400`) also include `statusCode`, `timestamp` and `path`.',
       '',
@@ -101,14 +101,14 @@ export const openApiSpec = {
   components: {
     securitySchemes: {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
-      refreshCookie: { type: 'apiKey', in: 'cookie', name: 'tamatsuki_rt' },
+      refreshCookie: { type: 'apiKey', in: 'cookie', name: 'cueza_rt' },
     },
     parameters: {
       CsrfHeader: {
         name: 'X-Requested-With',
         in: 'header',
         required: true,
-        schema: str({ enum: ['tamatsuki'] }),
+        schema: str({ enum: ['cueza'] }),
         description: 'CSRF guard for cookie-authenticated endpoints.',
       },
     },

@@ -1,5 +1,5 @@
 {
-  "name": "tamatsuki",
+  "name": "cueza",
   "version": "0.2.0",
   "private": true,
   "workspaces": ["engine", "backend", "frontend"],

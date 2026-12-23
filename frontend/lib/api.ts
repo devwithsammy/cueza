@@ -26,7 +26,7 @@ interface Options extends Omit<RequestInit, 'body'> {
 }
 
 /**
- * JSON fetch against the Tamatsuki API, through this site's `/api` proxy. Sends the in-memory access token and,
+ * JSON fetch against the Cueza API, through this site's `/api` proxy. Sends the in-memory access token and,
  * if it has expired, refreshes it once (rotating the httpOnly refresh cookie)
  * and retries.
  */
@@ -44,7 +44,7 @@ export async function api<T = unknown>(
         ...(isForm || body === undefined
           ? {}
           : { 'Content-Type': 'application/json' }),
-        'X-Requested-With': 'tamatsuki',
+        'X-Requested-With': 'cueza',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },

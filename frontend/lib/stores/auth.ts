@@ -25,7 +25,7 @@ const requestRefresh = () =>
   fetch('/api/auth/refresh', {
     method: 'POST',
     credentials: 'include',
-    headers: { 'X-Requested-With': 'tamatsuki' },
+    headers: { 'X-Requested-With': 'cueza' },
   });
 
 /**
@@ -35,7 +35,7 @@ const requestRefresh = () =>
 async function refreshInTurn(): Promise<Response> {
   // Web Locks are missing on plain-HTTP origins other than localhost
   if (!navigator.locks) return requestRefresh();
-  return await navigator.locks.request('tamatsuki-refresh', requestRefresh);
+  return await navigator.locks.request('cueza-refresh', requestRefresh);
 }
 
 let refreshing: Promise<string | null> | null = null;

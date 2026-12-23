@@ -12,15 +12,15 @@ export interface AccessClaims {
 export function signAccessToken(claims: AccessClaims): string {
   return jwt.sign(claims, config.jwt.accessSecret, {
     expiresIn: config.jwt.accessTtlSeconds,
-    issuer: 'tamatsuki',
-    audience: 'tamatsuki-api',
+    issuer: 'cueza',
+    audience: 'cueza-api',
   });
 }
 
 export function verifyAccessToken(token: string): AccessClaims {
   const decoded = jwt.verify(token, config.jwt.accessSecret, {
-    issuer: 'tamatsuki',
-    audience: 'tamatsuki-api',
+    issuer: 'cueza',
+    audience: 'cueza-api',
   });
   if (typeof decoded === 'string' || !decoded.sub)
     throw new Error('Invalid token');

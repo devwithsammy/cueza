@@ -1,5 +1,5 @@
 export const site = {
-  name: 'Tamatsuki',
+  name: 'Cueza',
   meaning: 'Japanese for "billiards"',
   tagline: 'Pool in your browser. No ads.',
   description:

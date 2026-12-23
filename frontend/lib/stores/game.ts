@@ -1,7 +1,7 @@
 'use client';
 
 import { createPlayback, type Playback } from '@/game/animator';
-import type { Seat, ShotOutcome } from '@tamatsuki/engine';
+import type { Seat, ShotOutcome } from '@cueza/engine';
 import { create } from 'zustand';
 import type { ChatMessage, Room, RoomResult, ShotEvent } from '../types';
 

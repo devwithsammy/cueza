@@ -1,4 +1,4 @@
-import { AI_DIFFICULTIES, COMPUTER_DIFFICULTIES } from '@tamatsuki/engine';
+import { AI_DIFFICULTIES, COMPUTER_DIFFICULTIES } from '@cueza/engine';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, {
@@ -85,7 +85,7 @@ export function createApp(deps: AppDeps) {
     app.use(
       '/api/docs',
       swaggerUi.serve,
-      swaggerUi.setup(openApiSpec, { customSiteTitle: 'Tamatsuki API docs' }),
+      swaggerUi.setup(openApiSpec, { customSiteTitle: 'Cueza API docs' }),
     );
   }
 

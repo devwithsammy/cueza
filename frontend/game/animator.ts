@@ -1,4 +1,4 @@
-import { POCKETS, type Ball, type Trajectory } from '@tamatsuki/engine';
+import { POCKETS, type Ball, type Trajectory } from '@cueza/engine';
 
 export interface Playback {
   trajectory: Trajectory;

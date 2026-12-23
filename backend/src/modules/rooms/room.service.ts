@@ -29,7 +29,7 @@ import {
   type BotDifficulty,
   type Seat,
   type ShotInput,
-} from '@tamatsuki/engine';
+} from '@cueza/engine';
 import { randomInt, randomUUID } from 'node:crypto';
 import { roomCode } from '../../lib/crypto';
 import { GameError } from '../../lib/errors';
@@ -127,8 +127,7 @@ export class RoomService {
       seat,
       kind: mode,
       userId: null,
-      username:
-        mode === 'ai' ? `Tamatsuki AI (${label})` : `Computer (${label})`,
+      username: mode === 'ai' ? `Cueza AI (${label})` : `Computer (${label})`,
       displayName: mode === 'ai' ? `AI · ${label}` : `Computer · ${label}`,
       avatar: null,
       rating: 0,

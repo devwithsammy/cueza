@@ -1,8 +1,4 @@
-import {
-  chooseComputerShot,
-  createRng,
-  type GameState,
-} from '@tamatsuki/engine';
+import { chooseComputerShot, createRng, type GameState } from '@cueza/engine';
 import { randomUUID } from 'node:crypto';
 import type { Socket } from 'socket.io-client';
 import { afterEach, describe, expect, it } from 'vitest';

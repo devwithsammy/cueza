@@ -6,7 +6,7 @@ const setup = () => {
   const send = vi.fn(async (_message: EmailMessage) => undefined);
   const mailer = new MailerService(
     { send },
-    { appName: 'Tamatsuki', appUrl: 'http://localhost:3002' },
+    { appName: 'Cueza', appUrl: 'http://localhost:3002' },
   );
   return { mailer, send };
 };
@@ -48,7 +48,7 @@ describe('MailerService', () => {
   it('passes send failures on to the caller', async () => {
     const mailer = new MailerService(
       { send: () => Promise.reject(new Error('Invalid login')) },
-      { appName: 'Tamatsuki', appUrl: 'http://localhost:3002' },
+      { appName: 'Cueza', appUrl: 'http://localhost:3002' },
     );
     await expect(
       mailer.sendMail({

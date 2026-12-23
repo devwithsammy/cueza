@@ -1,5 +1,5 @@
 {
-  "name": "tamatsuki-backend",
+  "name": "cueza-backend",
   "version": "0.2.0",
   "private": true,
   "engines": {
@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@socket.io/redis-adapter": "^8.3.0",
-    "@tamatsuki/engine": "^0.2.0",
+    "@cueza/engine": "^0.2.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",

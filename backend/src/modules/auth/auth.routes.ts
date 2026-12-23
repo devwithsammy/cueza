@@ -9,7 +9,7 @@ import type { Redis } from '../../lib/redis';
 import { parse } from '../../lib/validate';
 import * as auth from './auth.service';
 
-const REFRESH_COOKIE = 'tamatsuki_rt';
+const REFRESH_COOKIE = 'cueza_rt';
 
 export const passwordSchema = z
   .string()
@@ -71,7 +71,7 @@ function setRefreshCookie(res: Response, token: string) {
  * cross-site form or image cannot send (CSRF protection on top of SameSite).
  */
 function requireCsrfHeader(req: Request) {
-  if (req.headers['x-requested-with'] !== 'tamatsuki')
+  if (req.headers['x-requested-with'] !== 'cueza')
     throw badRequest('Missing request header.', 'CSRF');
 }
 

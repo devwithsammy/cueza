@@ -10,7 +10,7 @@ const apiTarget = (
 
 const nextConfig: NextConfig = {
   // The shared engine package is compiled to CommonJS in ../engine/dist
-  transpilePackages: ['@tamatsuki/engine'],
+  transpilePackages: ['@cueza/engine'],
   turbopack: {
     rules: {
       '*.css': {

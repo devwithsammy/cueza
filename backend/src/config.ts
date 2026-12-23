@@ -35,7 +35,7 @@ export const config = {
   env,
   isProd,
   port: Number(process.env.PORT ?? 4002),
-  mongoUri: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/tamatsuki',
+  mongoUri: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/cueza',
   /** Multi-document transactions need a replica set (docker compose runs one). */
   mongoTransactions: process.env.MONGO_TRANSACTIONS === '1',
   redisUrl: process.env.REDIS_URL ?? 'redis://127.0.0.1:6379',
@@ -56,7 +56,7 @@ export const config = {
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
   smtp: {
     url: process.env.SMTP_URL || '',
-    from: process.env.MAIL_FROM ?? 'Tamatsuki <no-reply@tamatsuki.local>',
+    from: process.env.MAIL_FROM ?? 'Cueza <no-reply@cueza.local>',
   },
   /** Serve Swagger UI at /api/docs. On by default outside production. */
   docsEnabled: parseInt(process.env.API_DOCS ?? '0', 10) === 1 || !isProd,

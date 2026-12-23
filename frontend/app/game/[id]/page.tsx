@@ -445,22 +445,40 @@ function GameRoom() {
           <GameStatusLine room={room} mySeat={mySeat} />
         </div>
 
-        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <GameTable
-            mySeat={mySeat}
-            canShoot={canShoot}
-            showGuide={showGuide}
-            onAimChange={sendAim}
-            onShoot={shoot}
-          >
-            {clockDeadline && (
-              <ShotClockBar
-                key={clockDeadline}
-                deadline={clockDeadline}
-                totalSeconds={room.shotClockSeconds}
+        <div className="min-w-0 max-md:portrait:-mx-2 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          {/* Portrait phones: upright table with the controls beside it */}
+          <div className="max-md:portrait:grid max-md:portrait:grid-cols-[minmax(0,1fr)_4rem] max-md:portrait:items-center max-md:portrait:gap-2">
+            <GameTable
+              mySeat={mySeat}
+              canShoot={canShoot}
+              showGuide={showGuide}
+              onAimChange={sendAim}
+              onShoot={shoot}
+            >
+              {clockDeadline && (
+                <ShotClockBar
+                  key={clockDeadline}
+                  deadline={clockDeadline}
+                  totalSeconds={room.shotClockSeconds}
+                />
+              )}
+            </GameTable>
+            <div className="hidden max-md:portrait:block">
+              <ShotControls
+                enabled={canShoot}
+                needsPlacement={needsPlacement}
+                onShoot={shoot}
+                orientation="vertical"
               />
-            )}
-          </GameTable>
+            </div>
+          </div>
+          {canShoot && (
+            <p className="mt-3 text-center text-xs text-ink-300 md:hidden">
+              {needsPlacement
+                ? 'Tap the table to place the cue ball.'
+                : 'Drag on the table to aim, then press Shoot.'}
+            </p>
+          )}
           <div className="mx-auto mt-4 max-w-xl space-y-3 md:hidden">
             <FineAim
               enabled={canShoot && (!game.ballInHand || placed)}
@@ -473,12 +491,14 @@ function GameRoom() {
                 });
               }}
             />
-            <ShotControls
-              enabled={canShoot}
-              needsPlacement={needsPlacement}
-              onShoot={shoot}
-              orientation="horizontal"
-            />
+            <div className="portrait:hidden">
+              <ShotControls
+                enabled={canShoot}
+                needsPlacement={needsPlacement}
+                onShoot={shoot}
+                orientation="horizontal"
+              />
+            </div>
           </div>
           {canShoot && (
             <p className="mt-3 hidden text-center text-xs text-ink-400 md:block">

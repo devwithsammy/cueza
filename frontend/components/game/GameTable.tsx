@@ -9,6 +9,7 @@ import {
   VIEW_H,
   VIEW_W,
   type Scene,
+  type Viewport,
 } from '@/game/render';
 import { clampPower, useAim } from '@/lib/stores/aim';
 import { useGame } from '@/lib/stores/game';
@@ -22,6 +23,11 @@ import {
   type Seat,
 } from '@tamatsuki/engine';
 import { useEffect, useRef, type ReactNode } from 'react';
+
+/** Portrait phones stand the table upright. Matches Tailwind's max-md:portrait. */
+const UPRIGHT = '(width < 48rem) and (orientation: portrait)';
+/** Phone header and tab bar, plus a little air (px). */
+const PHONE_BARS = 124;
 
 interface Props {
   mySeat: Seat | null;
@@ -71,7 +77,13 @@ export function GameTable({
     let raf = 0;
 
     const resize = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const upright = window.matchMedia(UPRIGHT).matches;
+      const dpr = Math.min(upright ? 3 : 2, window.devicePixelRatio || 1);
+      if (upright) {
+        // clientHeight, unlike innerHeight, stays put while the address bar hides
+        const maxH = document.documentElement.clientHeight - PHONE_BARS;
+        return apply(fitViewport(wrap.clientWidth, maxH, dpr, true));
+      }
       // Fill the window below the table's top edge, leaving room for the hint line
       const top = wrap.getBoundingClientRect().top + window.scrollY;
       const maxH = Math.max(
@@ -79,7 +91,10 @@ export function GameTable({
         window.innerHeight - top - 48,
       );
       const width = Math.min(wrap.clientWidth, maxH * (VIEW_W / VIEW_H));
-      const vp = fitViewport(width, width * (VIEW_H / VIEW_W), dpr);
+      apply(fitViewport(width, width * (VIEW_H / VIEW_W), dpr));
+    };
+    const apply = (vp: Viewport) => {
+      const { dpr } = vp;
       canvas.width = Math.round(vp.width * dpr);
       canvas.height = Math.round(vp.height * dpr);
       canvas.style.width = `${vp.width}px`;
@@ -87,6 +102,8 @@ export function GameTable({
       vpRef.current = vp;
     };
     resize();
+    // On phones the player panels push the table down: start with it in view
+    if (vpRef.current.upright) wrap.scrollIntoView({ block: 'start' });
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
     window.addEventListener('resize', resize);
@@ -295,7 +312,10 @@ export function GameTable({
   }, []);
 
   return (
-    <div ref={wrapRef} className="flex w-full justify-center">
+    <div
+      ref={wrapRef}
+      className="flex w-full scroll-mt-[4.25rem] justify-center"
+    >
       <div className="relative">
         <canvas
           ref={canvasRef}

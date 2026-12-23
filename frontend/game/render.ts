@@ -14,6 +14,10 @@ import {
 } from '@tamatsuki/engine';
 
 export const RAIL = 150; // mm of wooden rail drawn around the cloth
+/** Slimmer rail for the upright phone table, so the cloth gets the width. */
+const SLIM_RAIL = 95;
+/** Below this many px per mm (phones) balls and lines are drawn bolder. */
+const SMALL_SCALE = 0.25;
 export const VIEW_W = TABLE_WIDTH + RAIL * 2;
 export const VIEW_H = TABLE_HEIGHT + RAIL * 2;
 
@@ -35,20 +39,30 @@ export interface Viewport {
   dpr: number;
   width: number; // css px
   height: number;
+  /** Table stands upright, head end at the bottom (portrait phones). */
+  upright: boolean;
+  rail: number; // mm
 }
 
 export function fitViewport(
   cssWidth: number,
   cssHeight: number,
   dpr: number,
+  upright = false,
 ): Viewport {
-  const scale = Math.min(cssWidth / VIEW_W, cssHeight / VIEW_H);
-  return { scale, dpr, width: VIEW_W * scale, height: VIEW_H * scale };
+  const rail = upright ? SLIM_RAIL : RAIL;
+  const long = TABLE_WIDTH + rail * 2;
+  const short = TABLE_HEIGHT + rail * 2;
+  const [w, h] = upright ? [short, long] : [long, short];
+  const scale = Math.min(cssWidth / w, cssHeight / h);
+  return { scale, dpr, width: w * scale, height: h * scale, upright, rail };
 }
 
 /** Convert a pointer position (css px relative to the canvas) to table mm. */
 export function toTable(vp: Viewport, px: number, py: number) {
-  return { x: px / vp.scale - RAIL, y: py / vp.scale - RAIL };
+  const u = px / vp.scale - vp.rail;
+  const v = py / vp.scale - vp.rail;
+  return vp.upright ? { x: TABLE_WIDTH - v, y: u } : { x: u, y: v };
 }
 
 export interface AimGuide {
@@ -111,34 +125,48 @@ export function drawScene(
   vp: Viewport,
   scene: Scene,
 ) {
-  const { scale, dpr } = vp;
-  ctx.setTransform(
-    dpr * scale,
-    0,
-    0,
-    dpr * scale,
-    dpr * scale * RAIL,
-    dpr * scale * RAIL,
-  );
-  ctx.clearRect(-RAIL, -RAIL, VIEW_W, VIEW_H);
+  const { scale, dpr, upright, rail } = vp;
+  const k = dpr * scale;
+  if (upright)
+    ctx.setTransform(0, -k, k, 0, k * rail, k * (TABLE_WIDTH + rail));
+  else ctx.setTransform(k, 0, 0, k, k * rail, k * rail);
+  ctx.clearRect(-rail, -rail, TABLE_WIDTH + rail * 2, TABLE_HEIGHT + rail * 2);
+  const small = scale < SMALL_SCALE;
+  // Thin lines would fade away on a small table: keep them at least 1.5px
+  const line = Math.max(3, 1.5 / scale);
+  // Balls and shadows are drawn around their own centre, always the right way up
+  const at = (x: number, y: number, draw: () => void) => {
+    ctx.save();
+    ctx.translate(x, y);
+    if (upright) ctx.rotate(Math.PI / 2);
+    draw();
+    ctx.restore();
+  };
 
-  drawTable(ctx);
+  drawTable(ctx, rail);
   if (scene.placement) drawKitchen(ctx, scene.placement.zone);
 
   // Shadows first so they never overlap other balls
-  for (const b of scene.balls) if (!b.pocketed) drawShadow(ctx, b.x, b.y);
+  for (const b of scene.balls)
+    if (!b.pocketed) at(b.x, b.y, () => drawShadow(ctx));
   for (const b of scene.balls) {
     if (b.pocketed) continue;
     if (b.id === 0 && scene.placement) continue;
-    drawBall(ctx, b.id, b.x, b.y, 1, scene.highlightIds.has(b.id));
+    at(b.x, b.y, () =>
+      drawBall(ctx, b.id, small, 1, scene.highlightIds.has(b.id)),
+    );
   }
   for (const [id, s] of scene.sinking)
-    drawBall(ctx, id, s.x, s.y, 1 - s.p * 0.55, false, 1 - s.p);
+    at(s.x, s.y, () =>
+      drawBall(ctx, id, small, 1 - s.p * 0.55, false, 1 - s.p),
+    );
 
   if (scene.placement) {
     ctx.globalAlpha = scene.placement.valid ? 0.95 : 0.55;
-    drawShadow(ctx, scene.placement.x, scene.placement.y);
-    drawBall(ctx, 0, scene.placement.x, scene.placement.y, 1, false);
+    at(scene.placement.x, scene.placement.y, () => {
+      drawShadow(ctx);
+      drawBall(ctx, 0, small);
+    });
     ctx.globalAlpha = 1;
     ctx.beginPath();
     ctx.arc(
@@ -151,7 +179,7 @@ export function drawScene(
     ctx.strokeStyle = scene.placement.valid
       ? 'rgba(236,220,182,0.75)'
       : 'rgba(224,103,91,0.9)';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = line;
     ctx.setLineDash([10, 8]);
     ctx.stroke();
     ctx.setLineDash([]);
@@ -161,30 +189,31 @@ export function drawScene(
     ? { x: scene.placement.x, y: scene.placement.y }
     : scene.balls.find((b) => b.id === 0 && !b.pocketed);
   if (scene.aim && cue) {
-    if (scene.aim.showGuide) drawGuide(ctx, cue.x, cue.y, scene.aim);
+    if (scene.aim.showGuide) drawGuide(ctx, cue.x, cue.y, scene.aim, line);
     if (scene.cueVisible)
-      drawCue(ctx, cue.x, cue.y, scene.aim.angle, scene.cuePull);
+      drawCue(ctx, cue.x, cue.y, scene.aim.angle, scene.cuePull, upright);
   }
 }
 
-function drawTable(ctx: CanvasRenderingContext2D) {
+function drawTable(ctx: CanvasRenderingContext2D, rail: number) {
   const W = TABLE_WIDTH;
   const H = TABLE_HEIGHT;
   // Wooden frame
-  const wood = ctx.createLinearGradient(0, -RAIL, 0, H + RAIL);
+  const wood = ctx.createLinearGradient(0, -rail, 0, H + rail);
   wood.addColorStop(0, '#3b2416');
   wood.addColorStop(0.5, '#2a190f');
   wood.addColorStop(1, '#3b2416');
-  roundRect(ctx, -RAIL, -RAIL, W + RAIL * 2, H + RAIL * 2, 70);
+  roundRect(ctx, -rail, -rail, W + rail * 2, H + rail * 2, 70);
   ctx.fillStyle = wood;
   ctx.fill();
   // Inner bevel line on the wood
+  const bevel = rail * 0.12;
   roundRect(
     ctx,
-    -RAIL + 18,
-    -RAIL + 18,
-    W + RAIL * 2 - 36,
-    H + RAIL * 2 - 36,
+    -rail + bevel,
+    -rail + bevel,
+    W + (rail - bevel) * 2,
+    H + (rail - bevel) * 2,
     54,
   );
   ctx.strokeStyle = 'rgba(207,170,98,0.18)';
@@ -243,16 +272,17 @@ function drawTable(ctx: CanvasRenderingContext2D) {
 
   // Diamonds (sights) on the rails
   ctx.fillStyle = 'rgba(236,220,182,0.75)';
+  const sight = Math.max(rail / 2 + 8, 70);
   for (let i = 1; i < 8; i++) {
     if (i === 4) continue;
     const x = (W / 8) * i;
-    diamond(ctx, x, -RAIL / 2 - 8);
-    diamond(ctx, x, H + RAIL / 2 + 8);
+    diamond(ctx, x, -sight);
+    diamond(ctx, x, H + sight);
   }
   for (let i = 1; i < 4; i++) {
     const y = (H / 4) * i;
-    diamond(ctx, -RAIL / 2 - 8, y);
-    diamond(ctx, W + RAIL / 2 + 8, y);
+    diamond(ctx, -sight, y);
+    diamond(ctx, W + sight, y);
   }
 
   // Head string and foot spot
@@ -295,26 +325,18 @@ function diamond(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.fill();
 }
 
-function drawShadow(ctx: CanvasRenderingContext2D, x: number, y: number) {
+function drawShadow(ctx: CanvasRenderingContext2D) {
   ctx.beginPath();
-  ctx.ellipse(
-    x + 7,
-    y + 9,
-    BALL_RADIUS * 1.02,
-    BALL_RADIUS * 0.9,
-    0,
-    0,
-    Math.PI * 2,
-  );
+  ctx.ellipse(7, 9, BALL_RADIUS * 1.02, BALL_RADIUS * 0.9, 0, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(0,0,0,0.32)';
   ctx.fill();
 }
 
-export function drawBall(
+/** Draw a ball centred on the origin. `small` adds a light rim, softer shading and a bigger number. */
+function drawBall(
   ctx: CanvasRenderingContext2D,
   id: number,
-  x: number,
-  y: number,
+  small: boolean,
   size = 1,
   highlight = false,
   alpha = 1,
@@ -323,52 +345,60 @@ export function drawBall(
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.clip();
   const stripe = id > 8;
   ctx.fillStyle = stripe ? '#f6f2e8' : ballColor(id);
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.fillRect(-r, -r, r * 2, r * 2);
   if (stripe) {
     ctx.fillStyle = ballColor(id);
-    ctx.fillRect(x - r, y - r * 0.52, r * 2, r * 1.04);
+    ctx.fillRect(-r, -r * 0.52, r * 2, r * 1.04);
   }
   if (id !== 0) {
     ctx.beginPath();
-    ctx.arc(x, y, r * 0.46, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.46, 0, Math.PI * 2);
     ctx.fillStyle = '#f6f2e8';
     ctx.fill();
     ctx.fillStyle = '#121212';
-    ctx.font = `700 ${r * (id > 9 ? 0.5 : 0.58)}px ui-sans-serif, system-ui, sans-serif`;
+    ctx.font = `700 ${r * (id > 9 ? 0.5 : 0.58) * (small ? 1.25 : 1)}px ui-sans-serif, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(id), x, y + r * 0.04);
+    ctx.fillText(String(id), 0, r * 0.04);
   } else {
     ctx.beginPath();
-    ctx.arc(x + r * 0.28, y - r * 0.05, r * 0.09, 0, Math.PI * 2);
+    ctx.arc(r * 0.28, -r * 0.05, r * 0.09, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(200,40,40,0.5)';
     ctx.fill();
   }
   // Shading and specular highlight
   const shade = ctx.createRadialGradient(
-    x - r * 0.35,
-    y - r * 0.4,
+    -r * 0.35,
+    -r * 0.4,
     r * 0.1,
-    x,
-    y,
+    0,
+    0,
     r * 1.05,
   );
   shade.addColorStop(0, 'rgba(255,255,255,0.55)');
   shade.addColorStop(0.25, 'rgba(255,255,255,0.08)');
   shade.addColorStop(0.75, 'rgba(0,0,0,0.12)');
-  shade.addColorStop(1, 'rgba(0,0,0,0.5)');
+  shade.addColorStop(1, small ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.5)');
   ctx.fillStyle = shade;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.fillRect(-r, -r, r * 2, r * 2);
   ctx.restore();
+  if (small && !highlight && alpha === 1) {
+    // Lifts the dark and green balls off the cloth
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
   if (highlight) {
     ctx.beginPath();
-    ctx.arc(x, y, r + 7, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(207,170,98,0.55)';
-    ctx.lineWidth = 3;
+    ctx.arc(0, 0, r + (small ? 3 : 7), 0, Math.PI * 2);
+    ctx.strokeStyle = small ? 'rgba(255,214,120,0.9)' : 'rgba(207,170,98,0.55)';
+    ctx.lineWidth = small ? 5 : 3;
     ctx.stroke();
   }
 }
@@ -378,6 +408,7 @@ function drawGuide(
   cx: number,
   cy: number,
   aim: AimGuide,
+  line: number,
 ) {
   const dx = Math.cos(aim.angle);
   const dy = Math.sin(aim.angle);
@@ -386,7 +417,7 @@ function drawGuide(
   const ex = aim.hit ? aim.hit.ghostX : aim.endX;
   const ey = aim.hit ? aim.hit.ghostY : aim.endY;
   ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = line;
   ctx.setLineDash([14, 12]);
   ctx.beginPath();
   ctx.moveTo(sx, sy);
@@ -399,7 +430,7 @@ function drawGuide(
     ctx.strokeStyle = aim.legal
       ? 'rgba(255,255,255,0.75)'
       : 'rgba(224,103,91,0.9)';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = line;
     ctx.stroke();
     if (aim.legal) {
       const len = 260;
@@ -441,6 +472,7 @@ function drawCue(
   cy: number,
   angle: number,
   pull: number,
+  upright: boolean,
 ) {
   const gap = BALL_RADIUS + 14 + pull * 260;
   const length = 1450;
@@ -456,8 +488,9 @@ function drawCue(
   ctx.strokeStyle = 'rgba(0,0,0,0.35)';
   ctx.lineWidth = 22;
   ctx.beginPath();
-  ctx.moveTo(tipX + 10, tipY + 14);
-  ctx.lineTo(buttX + 10, buttY + 14);
+  const [ox, oy] = upright ? [-14, 10] : [10, 14];
+  ctx.moveTo(tipX + ox, tipY + oy);
+  ctx.lineTo(buttX + ox, buttY + oy);
   ctx.stroke();
   // Shaft (maple) to butt (dark wood)
   const grad = ctx.createLinearGradient(tipX, tipY, buttX, buttY);

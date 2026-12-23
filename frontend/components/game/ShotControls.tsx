@@ -80,7 +80,7 @@ export function ShotControls({
       <div className="hidden w-full any-pointer-coarse:block">
         <Button
           variant="primary"
-          className="w-full"
+          className="w-full max-md:px-1!"
           disabled={!ready}
           onClick={onShoot}
         >
@@ -114,7 +114,7 @@ function SpinPicker({ enabled }: { enabled: boolean }) {
         ref={ref}
         role="group"
         aria-label="Cue ball spin: drag the dot. Double-click to reset."
-        className={`relative size-20 touch-none rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff,#e9e3d6_45%,#b9b2a4)] shadow-inner ${enabled ? 'cursor-pointer' : 'opacity-40'}`}
+        className={`relative size-20 touch-none max-md:size-16 rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff,#e9e3d6_45%,#b9b2a4)] shadow-inner ${enabled ? 'cursor-pointer' : 'opacity-40'}`}
         onPointerDown={(e) => {
           if (!enabled) return;
           dragging.current = true;
